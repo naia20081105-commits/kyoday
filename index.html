@@ -99,7 +99,7 @@ const KEY='kyoday-todos-v1';
 let todos=[];
 try{todos=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){todos=[]}
 todos=todos.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0}));
-let filter='all',query='',sortMode='new';
+let filter='all',query='',sortMode='new',editing=-1;
 const list=document.getElementById('list'),empty=document.getElementById('empty'),count=document.getElementById('count');
 const d=new Date();
 const pad=n=>String(n).padStart(2,'0');
@@ -127,6 +127,18 @@ function render(){
   list.innerHTML='';
   visible().forEach(({t,i})=>{
     const li=document.createElement('li'); if(t.done)li.className='done';
+    if(editing===i){
+      li.style.flexWrap='wrap';
+      const tx=document.createElement('input'); tx.type='text'; tx.value=t.text; tx.style.flex='1';
+      const dt=document.createElement('input'); dt.type='date'; dt.value=t.due;
+      const pr=document.createElement('select');
+      [['0','優先度なし'],['3','高'],['2','中'],['1','低']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(Number(v)===t.prio)o.selected=true;pr.appendChild(o)});
+      const sv=document.createElement('button'); sv.className='icon-btn'; sv.textContent='保存';
+      sv.onclick=()=>{if(tx.value.trim())todos[i].text=tx.value.trim(); todos[i].due=dt.value; todos[i].prio=Number(pr.value); editing=-1; save(); render()};
+      const cn=document.createElement('button'); cn.className='icon-btn'; cn.textContent='やめる';
+      cn.onclick=()=>{editing=-1;render()};
+      li.append(tx,dt,pr,sv,cn); list.appendChild(li); return;
+    }
     const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=t.done;
     cb.onchange=()=>{todos[i].done=cb.checked;save();render()};
     const dot=document.createElement('span'); dot.className='dot p'+t.prio;
@@ -140,10 +152,7 @@ function render(){
       main.appendChild(du);
     }
     const ed=document.createElement('button'); ed.className='icon-btn'; ed.textContent='編集';
-    ed.onclick=()=>{
-      const v=prompt('タスクを編集',t.text);
-      if(v!==null&&v.trim()){todos[i].text=v.trim();save();render()}
-    };
+    ed.onclick=()=>{editing=i;render()};
     const del=document.createElement('button'); del.className='icon-btn del'; del.textContent='消す';
     del.onclick=()=>{todos.splice(i,1);save();render()};
     li.append(cb,dot,main,ed,del); list.appendChild(li);
@@ -173,7 +182,7 @@ document.getElementById('tabs').onclick=e=>{
     render();}
 };
 document.getElementById('sort').onchange=e=>{sortMode=e.target.value;render()};
-document.getElementById('clear').onclick=()=>{todos=todos.filter(t=>!t.done);save();render()};
+document.getElementById('clear').onclick=()=>{todos=todos.filter(t=>!t.done);editing=-1;save();render()};
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
