@@ -128,16 +128,22 @@ function render(){
   visible().forEach(({t,i})=>{
     const li=document.createElement('li'); if(t.done)li.className='done';
     if(editing===i){
-      li.style.flexWrap='wrap';
-      const tx=document.createElement('input'); tx.type='text'; tx.value=t.text; tx.style.flex='1';
-      const dt=document.createElement('input'); dt.type='date'; dt.value=t.due;
-      const pr=document.createElement('select');
+      li.style.flexDirection='column'; li.style.alignItems='stretch'; li.style.gap='10px';
+      li.style.background='#f4fbff'; li.style.borderRadius='14px'; li.style.padding='14px';
+      const tx=document.createElement('input'); tx.type='text'; tx.value=t.text;
+      tx.style.width='100%'; tx.style.fontSize='18px'; tx.style.padding='14px';
+      const row2=document.createElement('div'); row2.style.display='flex'; row2.style.gap='8px';
+      const dt=document.createElement('input'); dt.type='date'; dt.value=t.due; dt.style.flex='1'; dt.style.padding='12px'; dt.style.fontSize='16px';
+      const pr=document.createElement('select'); pr.style.flex='1'; pr.style.padding='12px'; pr.style.fontSize='16px';
       [['0','優先度なし'],['3','高'],['2','中'],['1','低']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(Number(v)===t.prio)o.selected=true;pr.appendChild(o)});
-      const sv=document.createElement('button'); sv.className='icon-btn'; sv.textContent='保存';
+      row2.append(dt,pr);
+      const row3=document.createElement('div'); row3.style.display='flex'; row3.style.gap='8px';
+      const sv=document.createElement('button'); sv.className='icon-btn'; sv.textContent='保存'; sv.style.flex='1'; sv.style.padding='12px'; sv.style.fontSize='16px'; sv.style.background='#7ec8ee'; sv.style.color='#fff'; sv.style.fontWeight='700';
       sv.onclick=()=>{if(tx.value.trim())todos[i].text=tx.value.trim(); todos[i].due=dt.value; todos[i].prio=Number(pr.value); editing=-1; save(); render()};
-      const cn=document.createElement('button'); cn.className='icon-btn'; cn.textContent='やめる';
+      const cn=document.createElement('button'); cn.className='icon-btn'; cn.textContent='やめる'; cn.style.flex='1'; cn.style.padding='12px'; cn.style.fontSize='16px';
       cn.onclick=()=>{editing=-1;render()};
-      li.append(tx,dt,pr,sv,cn); list.appendChild(li); return;
+      row3.append(sv,cn);
+      li.append(tx,row2,row3); list.appendChild(li); return;
     }
     const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=t.done;
     cb.onchange=()=>{todos[i].done=cb.checked;save();render()};
