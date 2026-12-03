@@ -1,0 +1,1 @@
+{"name": "今日day", "short_name": "今日day", "start_url": ".", "scope": ".", "display": "standalone", "background_color": "#dff3ff", "theme_color": "#a8d8f0", "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}

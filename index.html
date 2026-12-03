@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>今日day</title>
+<meta name="theme-color" content="#a8d8f0">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"Hiragino Maru Gothic ProN",sans-serif;background:linear-gradient(180deg,#dff3ff,#fff0f6);min-height:100vh;color:#335}
+.wrap{max-width:520px;margin:0 auto;padding:28px 18px 48px}
+h1{font-size:34px;margin:6px 0 2px}
+.date{color:#7a93a8;margin-bottom:20px}
+.card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 8px 24px rgba(120,170,210,.18)}
+form{display:flex;gap:8px}
+input{flex:1;border:2px solid #cfeaf8;border-radius:14px;padding:12px 14px;font-size:16px;outline:none}
+input:focus{border-color:#8ecfee}
+button.add{border:0;background:#7ec8ee;color:#fff;font-size:16px;padding:0 18px;border-radius:14px;font-weight:700}
+ul{list-style:none;padding:0;margin:16px 0 0}
+li{display:flex;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid #eef6fb}
+li:last-child{border-bottom:0}
+li label{flex:1;font-size:17px;word-break:break-all}
+li.done label{text-decoration:line-through;color:#a9bcc9}
+li input[type=checkbox]{width:22px;height:22px;accent-color:#7ec8ee}
+.del{border:0;background:#ffe3ef;color:#e06a97;border-radius:10px;padding:6px 10px;font-size:14px}
+.meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#7a93a8;font-size:14px}
+.clear{border:0;background:none;color:#e06a97;font-size:14px}
+.empty{text-align:center;color:#a9bcc9;padding:22px 0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>今日day 🐬</h1>
+  <div class="date" id="date"></div>
+  <div class="card">
+    <form id="form">
+      <input id="input" placeholder="今日やること" autocomplete="off">
+      <button class="add" type="submit">追加</button>
+    </form>
+    <ul id="list"></ul>
+    <div class="empty" id="empty">まだ何もないよ<br>今日やることを追加してみてね</div>
+    <div class="meta">
+      <span id="count"></span>
+      <button class="clear" id="clear" type="button">終わったのを消す</button>
+    </div>
+  </div>
+</div>
+<script>
+const KEY='kyoday-todos-v1';
+let todos=[];
+try{todos=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){todos=[]}
+const list=document.getElementById('list'),empty=document.getElementById('empty'),count=document.getElementById('count');
+const d=new Date();
+document.getElementById('date').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+function save(){localStorage.setItem(KEY,JSON.stringify(todos))}
+function render(){
+  list.innerHTML='';
+  todos.forEach((t,i)=>{
+    const li=document.createElement('li'); if(t.done)li.className='done';
+    const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=t.done;
+    cb.onchange=()=>{todos[i].done=cb.checked;save();render()};
+    const lb=document.createElement('label'); lb.textContent=t.text;
+    const del=document.createElement('button'); del.className='del'; del.textContent='消す';
+    del.onclick=()=>{todos.splice(i,1);save();render()};
+    li.append(cb,lb,del); list.appendChild(li);
+  });
+  empty.style.display=todos.length?'none':'block';
+  const left=todos.filter(t=>!t.done).length;
+  count.textContent=todos.length?('あと '+left+' 個 / ぜんぶ '+todos.length+' 個'):'';
+}
+document.getElementById('form').onsubmit=e=>{
+  e.preventDefault();
+  const v=document.getElementById('input').value.trim();
+  if(!v)return;
+  todos.push({text:v,done:false}); save();
+  document.getElementById('input').value=''; render();
+};
+document.getElementById('clear').onclick=()=>{todos=todos.filter(t=>!t.done);save();render()};
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
