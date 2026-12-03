@@ -92,6 +92,14 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
       <span id="count"></span>
       <button class="clear" id="clear" type="button">終わったのを消す</button>
     </div>
+    <div class="meta">
+      <button class="clear" id="backup" type="button">データをコピー（バックアップ）</button>
+      <button class="clear" id="restoreBtn" type="button">復元</button>
+    </div>
+    <div id="restoreBox" style="display:none;margin-top:8px">
+      <textarea id="restoreText" rows="3" style="width:100%;border:2px solid #cfe8f7;border-radius:12px;padding:8px;font-size:13px" placeholder="バックアップしたデータをここに貼ってね"></textarea>
+      <button class="clear" id="restoreGo" type="button" style="margin-top:6px">この内容で復元する</button>
+    </div>
   </div>
 </div>
 <script>
@@ -106,6 +114,19 @@ const pad=n=>String(n).padStart(2,'0');
 const todayStr=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 document.getElementById('date').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
 function save(){localStorage.setItem(KEY,JSON.stringify(todos))}
+document.getElementById('backup').onclick=async()=>{
+  const data=localStorage.getItem(KEY)||'[]';
+  try{await navigator.clipboard.writeText(data);alert('コピーしたよ。このままメモアプリとかに貼って保存しておいてね')}
+  catch(e){const t=document.getElementById('restoreText');document.getElementById('restoreBox').style.display='block';t.value=data;t.select();alert('下の欄にデータを出したから、長押しでコピーしてね')}
+};
+document.getElementById('restoreBtn').onclick=()=>{const b=document.getElementById('restoreBox');b.style.display=b.style.display==='none'?'block':'none'};
+document.getElementById('restoreGo').onclick=()=>{
+  try{const arr=JSON.parse(document.getElementById('restoreText').value);
+    if(!Array.isArray(arr))throw 0;
+    todos=arr.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0}));
+    save();render();alert('復元したよ');
+  }catch(e){alert('うまく読み込めなかった。コピーした内容をそのまま貼ってね')}
+};
 function dueLabel(t){
   if(!t.due)return'';
   if(t.due===todayStr)return'今日まで';
