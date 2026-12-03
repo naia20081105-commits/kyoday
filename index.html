@@ -13,19 +13,38 @@
 body{margin:0;font-family:-apple-system,"Hiragino Maru Gothic ProN",sans-serif;background:linear-gradient(180deg,#dff3ff,#fff0f6);min-height:100vh;color:#335}
 .wrap{max-width:520px;margin:0 auto;padding:28px 18px 48px}
 h1{font-size:34px;margin:6px 0 2px}
-.date{color:#7a93a8;margin-bottom:20px}
+.date{color:#7a93a8;margin-bottom:16px}
 .card{background:#fff;border-radius:22px;padding:18px;box-shadow:0 8px 24px rgba(120,170,210,.18)}
-form{display:flex;gap:8px}
-input{flex:1;border:2px solid #cfeaf8;border-radius:14px;padding:12px 14px;font-size:16px;outline:none}
-input:focus{border-color:#8ecfee}
-button.add{border:0;background:#7ec8ee;color:#fff;font-size:16px;padding:0 18px;border-radius:14px;font-weight:700}
-ul{list-style:none;padding:0;margin:16px 0 0}
-li{display:flex;align-items:center;gap:10px;padding:12px 6px;border-bottom:1px solid #eef6fb}
+.bar{height:10px;background:#eef6fb;border-radius:99px;overflow:hidden;margin-bottom:6px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#7ec8ee,#f5a8c8);width:0;transition:width .3s}
+.bar-text{font-size:13px;color:#7a93a8;margin-bottom:14px}
+form.add{display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:8px}
+input[type=text],input[type=search]{flex:1;border:2px solid #cfeaf8;border-radius:14px;padding:12px 14px;font-size:16px;outline:none;min-width:0}
+input:focus,select:focus{border-color:#8ecfee}
+input[type=date]{border:2px solid #cfeaf8;border-radius:14px;padding:10px;font-size:15px;color:#335;flex:1;min-width:0}
+select{border:2px solid #cfeaf8;border-radius:14px;padding:10px;font-size:15px;color:#335;background:#fff}
+button.add-btn{border:0;background:#7ec8ee;color:#fff;font-size:16px;padding:12px 18px;border-radius:14px;font-weight:700}
+.search{margin-top:14px}
+.search input{width:100%}
+.tabs{display:flex;gap:6px;margin-top:12px}
+.tabs button{flex:1;border:2px solid #cfeaf8;background:#fff;color:#7a93a8;border-radius:99px;padding:8px 0;font-size:14px;font-weight:700}
+.tabs button.on{background:#7ec8ee;border-color:#7ec8ee;color:#fff}
+.sortrow{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px;color:#7a93a8}
+ul{list-style:none;padding:0;margin:10px 0 0}
+li{display:flex;align-items:center;gap:9px;padding:11px 4px;border-bottom:1px solid #eef6fb}
 li:last-child{border-bottom:0}
-li label{flex:1;font-size:17px;word-break:break-all}
+li input[type=checkbox]{width:22px;height:22px;accent-color:#7ec8ee;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.p3{background:#f26076}.p2{background:#f5b04c}.p1{background:#7ec8ee}.p0{background:#dde8ee}
+.main{flex:1;min-width:0}
+.main label{display:block;font-size:17px;word-break:break-all}
 li.done label{text-decoration:line-through;color:#a9bcc9}
-li input[type=checkbox]{width:22px;height:22px;accent-color:#7ec8ee}
-.del{border:0;background:#ffe3ef;color:#e06a97;border-radius:10px;padding:6px 10px;font-size:14px}
+.due{font-size:12px;color:#7a93a8}
+.due.over{color:#f26076;font-weight:700}
+.due.today{color:#e08a3c;font-weight:700}
+.icon-btn{border:0;background:#eef6fb;color:#5b87a3;border-radius:10px;padding:6px 9px;font-size:13px;flex:none}
+.del{background:#ffe3ef;color:#e06a97}
 .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#7a93a8;font-size:14px}
 .clear{border:0;background:none;color:#e06a97;font-size:14px}
 .empty{text-align:center;color:#a9bcc9;padding:22px 0 6px}
@@ -36,10 +55,37 @@ li input[type=checkbox]{width:22px;height:22px;accent-color:#7ec8ee}
   <h1>今日day</h1>
   <div class="date" id="date"></div>
   <div class="card">
-    <form id="form">
-      <input id="input" placeholder="今日やること" autocomplete="off">
-      <button class="add" type="submit">追加</button>
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="bar-text" id="barText"></div>
+    <form class="add" id="form">
+      <div class="row">
+        <input type="text" id="input" placeholder="今日やること" autocomplete="off">
+        <button class="add-btn" type="submit">追加</button>
+      </div>
+      <div class="row">
+        <input type="date" id="due">
+        <select id="prio">
+          <option value="0">優先度なし</option>
+          <option value="3">優先度・高</option>
+          <option value="2">優先度・中</option>
+          <option value="1">優先度・低</option>
+        </select>
+      </div>
     </form>
+    <div class="search"><input type="search" id="search" placeholder="検索"></div>
+    <div class="tabs" id="tabs">
+      <button type="button" data-f="all" class="on">すべて</button>
+      <button type="button" data-f="active">未完了</button>
+      <button type="button" data-f="done">完了</button>
+    </div>
+    <div class="sortrow">
+      <span>並び替え</span>
+      <select id="sort">
+        <option value="new">追加順</option>
+        <option value="due">期限順</option>
+        <option value="prio">優先度順</option>
+      </select>
+    </div>
     <ul id="list"></ul>
     <div class="empty" id="empty">まだ何もないよ<br>今日やることを追加してみてね</div>
     <div class="meta">
@@ -52,32 +98,81 @@ li input[type=checkbox]{width:22px;height:22px;accent-color:#7ec8ee}
 const KEY='kyoday-todos-v1';
 let todos=[];
 try{todos=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){todos=[]}
+todos=todos.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0}));
+let filter='all',query='',sortMode='new';
 const list=document.getElementById('list'),empty=document.getElementById('empty'),count=document.getElementById('count');
 const d=new Date();
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 document.getElementById('date').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
 function save(){localStorage.setItem(KEY,JSON.stringify(todos))}
+function dueLabel(t){
+  if(!t.due)return'';
+  if(t.due===todayStr)return'今日まで';
+  const tm=new Date(d.getTime()+86400000);
+  const tmStr=tm.getFullYear()+'-'+pad(tm.getMonth()+1)+'-'+pad(tm.getDate());
+  if(t.due===tmStr)return'明日まで';
+  const p=t.due.split('-');return p[1]+'/'+p[2]+'まで';
+}
+function visible(){
+  let idx=todos.map((t,i)=>({t,i}));
+  if(filter==='active')idx=idx.filter(x=>!x.t.done);
+  if(filter==='done')idx=idx.filter(x=>x.t.done);
+  if(query)idx=idx.filter(x=>x.t.text.toLowerCase().includes(query));
+  if(sortMode==='due')idx.sort((a,b)=>((a.t.due||'9999')<(b.t.due||'9999')?-1:1));
+  if(sortMode==='prio')idx.sort((a,b)=>b.t.prio-a.t.prio);
+  return idx;
+}
 function render(){
   list.innerHTML='';
-  todos.forEach((t,i)=>{
+  visible().forEach(({t,i})=>{
     const li=document.createElement('li'); if(t.done)li.className='done';
     const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=t.done;
     cb.onchange=()=>{todos[i].done=cb.checked;save();render()};
-    const lb=document.createElement('label'); lb.textContent=t.text;
-    const del=document.createElement('button'); del.className='del'; del.textContent='消す';
+    const dot=document.createElement('span'); dot.className='dot p'+t.prio;
+    const main=document.createElement('div'); main.className='main';
+    const lb=document.createElement('label'); lb.textContent=t.text; main.appendChild(lb);
+    if(t.due){
+      const du=document.createElement('span'); du.className='due';
+      if(!t.done&&t.due<todayStr)du.classList.add('over');
+      if(!t.done&&t.due===todayStr)du.classList.add('today');
+      du.textContent=(!t.done&&t.due<todayStr)?'期限切れ・'+dueLabel(t):dueLabel(t);
+      main.appendChild(du);
+    }
+    const ed=document.createElement('button'); ed.className='icon-btn'; ed.textContent='編集';
+    ed.onclick=()=>{
+      const v=prompt('タスクを編集',t.text);
+      if(v!==null&&v.trim()){todos[i].text=v.trim();save();render()}
+    };
+    const del=document.createElement('button'); del.className='icon-btn del'; del.textContent='消す';
     del.onclick=()=>{todos.splice(i,1);save();render()};
-    li.append(cb,lb,del); list.appendChild(li);
+    li.append(cb,dot,main,ed,del); list.appendChild(li);
   });
-  empty.style.display=todos.length?'none':'block';
-  const left=todos.filter(t=>!t.done).length;
+  const has=visible().length>0;
+  empty.style.display=has?'none':'block';
+  empty.innerHTML=todos.length?'見つからなかったよ':'まだ何もないよ<br>今日やることを追加してみてね';
+  const doneN=todos.filter(t=>t.done).length,left=todos.length-doneN;
   count.textContent=todos.length?('あと '+left+' 個 / ぜんぶ '+todos.length+' 個'):'';
+  const pct=todos.length?Math.round(doneN/todos.length*100):0;
+  document.getElementById('barFill').style.width=pct+'%';
+  document.getElementById('barText').textContent=todos.length?('進み具合 '+pct+'%・完了 '+doneN+' 個'):'';
 }
 document.getElementById('form').onsubmit=e=>{
   e.preventDefault();
   const v=document.getElementById('input').value.trim();
   if(!v)return;
-  todos.push({text:v,done:false}); save();
-  document.getElementById('input').value=''; render();
+  todos.push({text:v,done:false,due:document.getElementById('due').value,prio:Number(document.getElementById('prio').value)});
+  save();
+  document.getElementById('input').value='';document.getElementById('due').value='';document.getElementById('prio').value='0';
+  render();
 };
+document.getElementById('search').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
+document.getElementById('tabs').onclick=e=>{
+  if(e.target.dataset.f){filter=e.target.dataset.f;
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.f===filter));
+    render();}
+};
+document.getElementById('sort').onchange=e=>{sortMode=e.target.value;render()};
 document.getElementById('clear').onclick=()=>{todos=todos.filter(t=>!t.done);save();render()};
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
