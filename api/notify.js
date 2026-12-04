@@ -91,7 +91,7 @@ module.exports = async function handler(req, res) {
         time: String(body.time || "08:00").slice(0, 5),
         titles: Array.isArray(body.titles) ? body.titles.slice(0, 5).map(function (x) { return String(x); }) : [],
         date: String(body.date || ""),
-        lastSent: (prefs[id] && prefs[id].lastSent) || ""
+        lastSent: (prefs[id] && prefs[id].time === String(body.time || "08:00").slice(0, 5)) ? (prefs[id].lastSent || "") : ""
       };
       await writePrefs(prefs);
       return res.status(200).json({ ok: true });
