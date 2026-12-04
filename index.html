@@ -344,7 +344,7 @@ async function scheduleLocal(){
       if(dp2.length<3)continue;
       const at2=new Date(Number(dp2[0]),Number(dp2[1])-1,Number(dp2[2]),hh,mm,0);
       if(at2.getTime()<=Date.now()||at2.getTime()>Date.now()+7*24*3600*1000)continue;
-      notes.push({id:3000+m,title:'今日day',body:'「'+t.text+'」の終了日だよ',schedule:{at:at2,allowWhileIdle:true}});
+      notes.push({id:3000+m,title:'今日day・終了日',body:'「'+t.text+'」の終了日だよ',schedule:{at:at2,allowWhileIdle:true}});
       m++; if(m>=30)break;
     }
     if(notes.length)await LN.schedule({notifications:notes});
