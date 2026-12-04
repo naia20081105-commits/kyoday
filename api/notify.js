@@ -68,7 +68,8 @@ async function sendPush(entry, payloadObj) {
       "Authorization": "vapid t=" + v.jwt + ", k=" + v.publicKey,
       "Content-Encoding": "aes128gcm",
       "Content-Type": "application/octet-stream",
-      "TTL": "3600"
+      "TTL": "3600",
+      "Urgency": "high"
     },
     body: body
   });
