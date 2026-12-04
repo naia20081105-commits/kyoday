@@ -334,7 +334,9 @@ async function scheduleLocal(){
       const at=new Date(t.remind);
       if(isNaN(at))continue;
       if(at.getTime()<=Date.now()||at.getTime()>Date.now()+30*24*3600*1000)continue;
-      notes.push({id:5000+k,title:'今日day',body:t.text,schedule:{at:at,allowWhileIdle:true}});
+      let bd=t.text;
+      if(t.due){const dd=t.due.split('-');if(dd.length===3)bd+='（'+Number(dd[1])+'/'+Number(dd[2])+'まで）';}
+      notes.push({id:5000+k,title:'今日day',body:bd,schedule:{at:at,allowWhileIdle:true}});
       k++; if(k>=30)break;
     }
     let m=0;
