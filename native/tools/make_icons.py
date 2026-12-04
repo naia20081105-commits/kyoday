@@ -17,7 +17,7 @@ for name, scale in dens.items():
     src.resize((int(48*scale), int(48*scale)), Image.LANCZOS).save(os.path.join(d, 'ic_launcher_round.png'))
     S = int(108*scale)
     canvas = Image.new('RGBA', (S, S), (0, 0, 0, 255))
-    art = src.resize((int(S*0.84), int(S*0.84)), Image.LANCZOS)
+    art = src.resize((int(S*0.64), int(S*0.84)), Image.LANCZOS)
     canvas.paste(art, ((S-art.width)//2, (S-art.height)//2), art)
     canvas.save(os.path.join(d, 'ic_launcher_foreground.png'))
 print('icons generated')
