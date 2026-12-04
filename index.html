@@ -292,6 +292,27 @@ const nTime=document.getElementById('notifyTime'),nBtn=document.getElementById('
 nTime.value=nstate.time||'08:00';
 function nSave(){localStorage.setItem(NKEY,JSON.stringify(nstate))}
 function nUi(){nBtn.textContent=nstate.on?'通知をOFFにする':'通知をONにする';nMsg.textContent=nstate.on?('毎日 '+nstate.time+' ごろに今日のタスクを通知するよ'):''}
+const isNative=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const LN=isNative?window.Capacitor.Plugins.LocalNotifications:null;
+async function scheduleLocal(){
+  if(!LN)return;
+  try{
+    const pend=await LN.getPending();
+    if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+    if(!nstate.on)return;
+    const parts=nstate.time.split(':');const hh=Number(parts[0]),mm=Number(parts[1]||0);
+    const notes=[];
+    for(let i=0;i<7;i++){
+      const dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,hh,mm,0);
+      if(dt.getTime()<=Date.now())continue;
+      const ds=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
+      const titles=todos.filter(t=>t.added===ds&&!t.done).map(t=>t.text).slice(0,5);
+      const body=titles.length?('あと'+titles.length+'件：'+titles.join('、')):((dt.getMonth()+1)+'/'+dt.getDate()+'のタスクを確認してね');
+      notes.push({id:1000+i,title:'今日day',body:body,schedule:{at:dt,allowWhileIdle:true}});
+    }
+    if(notes.length)await LN.schedule({notifications:notes});
+  }catch(e){}
+}
 function b64ToUint8(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
 let syncTimer=null;
 async function syncNotify(){
@@ -304,8 +325,20 @@ async function syncNotify(){
     await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',sub:sub.toJSON(),time:nstate.time,titles:titles,date:todayStr})});
   }catch(e){}
 }
-function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNotify,1500)}
+function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(isNative?scheduleLocal:syncNotify,1500)}
 nBtn.onclick=async()=>{
+  if(isNative&&LN){
+    if(nstate.on){
+      try{const pend=await LN.getPending();if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))})}catch(e){}
+      nstate.on=false;nSave();nUi();return;
+    }
+    try{
+      const perm=await LN.requestPermissions();
+      if(!perm||perm.display!=='granted'){nMsg.textContent='通知の許可がまだだよ。アプリ情報から通知を許可してね';return}
+      nstate.on=true;nstate.time=nTime.value||'08:00';nSave();nUi();scheduleLocal();
+    }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね'}
+    return;
+  }
   if(nstate.on){
     try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'remove',endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}
     nstate.on=false;nSave();nUi();return;
@@ -322,6 +355,11 @@ nBtn.onclick=async()=>{
   }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね'}
 };
 document.getElementById('notifyTest').onclick=async()=>{
+  if(isNative&&LN){
+    try{await LN.schedule({notifications:[{id:9999,title:'今日day',body:'テスト通知だよ。これが見えたら表示は大丈夫',schedule:{at:new Date(Date.now()+3000),allowWhileIdle:true}}]});nMsg.textContent='3秒後にテストを出すよ'}
+    catch(e){nMsg.textContent='テスト表示に失敗しちゃった'}
+    return;
+  }
   if(!('Notification' in window)){nMsg.textContent='この端末では通知が使えないみたい';return}
   if(Notification.permission!=='granted'){nMsg.textContent='通知の許可がまだだよ。先にONにしてね';return}
   try{
@@ -333,6 +371,7 @@ document.getElementById('notifyTest').onclick=async()=>{
 };
 nTime.onchange=()=>{nstate.time=nTime.value||'08:00';nSave();nUi();queueSync()};
 nUi();
+if(isNative)scheduleLocal();
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
