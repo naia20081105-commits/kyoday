@@ -323,8 +323,9 @@ async function scheduleLocal(){
       const dt=new Date(d.getFullYear(),d.getMonth(),d.getDate()+i,hh,mm,0);
       if(dt.getTime()<=Date.now())continue;
       const ds=dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate());
-      const titles=todos.filter(t=>t.added===ds&&!t.done).map(t=>t.text).slice(0,5);
-      const body=titles.length?('あと'+titles.length+'件：'+titles.join('、')):((dt.getMonth()+1)+'/'+dt.getDate()+'のタスクを確認してね');
+      const all=todos.filter(t=>t.added&&t.added<=ds&&!t.done);
+      const titles=all.map(t=>t.text).slice(0,5);
+      const body=all.length?('あと'+all.length+'件：'+titles.join('、')):((dt.getMonth()+1)+'/'+dt.getDate()+'のタスクを確認してね');
       notes.push({id:1000+i,title:'今日day',body:body,schedule:{at:dt,allowWhileIdle:true}});
     }
     let k=0;
