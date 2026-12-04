@@ -1,0 +1,12 @@
+{
+  "name": "kyoday-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "今日day native shell (Capacitor, loads the live web app, local notifications)",
+  "dependencies": {
+    "@capacitor/android": "^9.0.0",
+    "@capacitor/cli": "^9.0.0",
+    "@capacitor/core": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.0"
+  }
+}

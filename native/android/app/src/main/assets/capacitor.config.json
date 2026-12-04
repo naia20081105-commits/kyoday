@@ -1,0 +1,9 @@
+{
+	"appId": "com.kyoday.app",
+	"appName": "今日day",
+	"webDir": "www",
+	"server": {
+		"url": "https://kyoday.vercel.app",
+		"cleartext": false
+	}
+}
