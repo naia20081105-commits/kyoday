@@ -110,12 +110,13 @@ module.exports = async function handler(req, res) {
       const prefs = await readPrefs();
       let sent = 0;
       let changed = false;
+      const force = body.force === true;
       for (const id of Object.keys(prefs)) {
         const e = prefs[id];
-        if (e.lastSent === today) continue;
+        if (!force && e.lastSent === today) continue;
         const parts = String(e.time || "08:00").split(":");
         const due = Number(parts[0]) * 60 + Number(parts[1] || 0);
-        if (nowMin < due || nowMin > due + 30) continue;
+        if (!force && (nowMin < due || nowMin > due + 30)) continue;
         const titles = (e.date === today && Array.isArray(e.titles)) ? e.titles : [];
         const text = titles.length ? ("今日はあと" + titles.length + "件：" + titles.join("、")) : "今日のタスクを確認してね";
         try {
