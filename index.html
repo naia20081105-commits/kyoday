@@ -120,6 +120,14 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
       <button class="clear" id="backup" type="button">データをコピー（バックアップ）</button>
       <button class="clear" id="restoreBtn" type="button">復元</button>
     </div>
+    <div class="meta">
+      <span>通知</span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <input type="time" id="notifyTime" value="08:00" style="border:2px solid #cfeaf8;border-radius:10px;padding:4px 6px;font-size:14px;color:#335">
+        <button class="clear" id="notifyBtn" type="button" style="color:#5b87a3">通知をONにする</button>
+      </span>
+    </div>
+    <div id="notifyMsg" style="font-size:12px;color:#7a93a8;margin-top:2px"></div>
     <div id="restoreBox" style="display:none;margin-top:8px">
       <textarea id="restoreText" rows="3" style="width:100%;border:2px solid #cfe8f7;border-radius:12px;padding:8px;font-size:13px" placeholder="バックアップしたデータをここに貼ってね"></textarea>
       <button class="clear" id="restoreGo" type="button" style="margin-top:6px">この内容で復元する</button>
@@ -250,6 +258,7 @@ function render(){
   const pct=dayTodos.length?Math.round(doneN/dayTodos.length*100):0;
   document.getElementById('barFill').style.width=pct+'%';
   document.getElementById('barText').textContent=dayTodos.length?('進み具合 '+pct+'%・完了 '+doneN+' 個'):'';
+  queueSync();
 }
 document.getElementById('form').onsubmit=e=>{
   e.preventDefault();
@@ -268,6 +277,43 @@ document.getElementById('tabs').onclick=e=>{
 };
 document.getElementById('sort').onchange=e=>{sortMode=e.target.value;render()};
 document.getElementById('clear').onclick=()=>{todos=todos.filter(t=>!t.done);editing=-1;save();render()};
+const NKEY='kyoday-notify-v1';
+let nstate={on:false,time:'08:00'};
+try{nstate=Object.assign(nstate,JSON.parse(localStorage.getItem(NKEY))||{})}catch(e){}
+const nTime=document.getElementById('notifyTime'),nBtn=document.getElementById('notifyBtn'),nMsg=document.getElementById('notifyMsg');
+nTime.value=nstate.time||'08:00';
+function nSave(){localStorage.setItem(NKEY,JSON.stringify(nstate))}
+function nUi(){nBtn.textContent=nstate.on?'通知をOFFにする':'通知をONにする';nMsg.textContent=nstate.on?('毎日 '+nstate.time+' ごろに今日のタスクを通知するよ'):''}
+function b64ToUint8(s){const p='='.repeat((4-s.length%4)%4);const b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));const a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+let syncTimer=null;
+async function syncNotify(){
+  if(!nstate.on||!('serviceWorker' in navigator))return;
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription();
+    if(!sub)return;
+    const titles=todos.filter(t=>t.added===todayStr&&!t.done).map(t=>t.text).slice(0,5);
+    await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',sub:sub.toJSON(),time:nstate.time,titles:titles,date:todayStr})});
+  }catch(e){}
+}
+function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(syncNotify,1500)}
+nBtn.onclick=async()=>{
+  if(nstate.on){
+    try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'remove',endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}
+    nstate.on=false;nSave();nUi();return;
+  }
+  if(!('Notification' in window)||!('PushManager' in window)){nMsg.textContent='この端末では通知が使えないみたい';return}
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){nMsg.textContent='通知が許可されなかったよ';return}
+  try{
+    const key=await (await fetch('/api/notify')).json();
+    const reg=await navigator.serviceWorker.ready;
+    await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToUint8(key.vapidPublic)});
+    nstate.on=true;nstate.time=nTime.value||'08:00';nSave();nUi();syncNotify();
+  }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね'}
+};
+nTime.onchange=()=>{nstate.time=nTime.value||'08:00';nSave();nUi();queueSync()};
+nUi();
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
