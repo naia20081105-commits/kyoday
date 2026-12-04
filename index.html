@@ -120,14 +120,17 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
       <button class="clear" id="backup" type="button">データをコピー（バックアップ）</button>
       <button class="clear" id="restoreBtn" type="button">復元</button>
     </div>
-    <div class="meta">
-      <span>通知</span>
-      <span style="display:flex;gap:8px;align-items:center">
-        <input type="time" id="notifyTime" value="08:00" style="border:2px solid #cfeaf8;border-radius:10px;padding:4px 6px;font-size:14px;color:#335">
+    <div style="margin-top:14px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span style="color:#7a93a8;font-size:14px">通知</span>
         <button class="clear" id="notifyBtn" type="button" style="color:#5b87a3">通知をONにする</button>
-      </span>
+      </div>
+      <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+        <span style="font-size:13px;color:#7a93a8">時刻</span>
+        <input type="time" id="notifyTime" value="08:00" style="border:2px solid #cfeaf8;border-radius:10px;padding:6px 8px;font-size:15px;color:#335">
+      </div>
+      <div id="notifyMsg" style="font-size:12px;color:#7a93a8;margin-top:6px;line-height:1.5"></div>
     </div>
-    <div id="notifyMsg" style="font-size:12px;color:#7a93a8;margin-top:2px"></div>
     <div id="restoreBox" style="display:none;margin-top:8px">
       <textarea id="restoreText" rows="3" style="width:100%;border:2px solid #cfe8f7;border-radius:12px;padding:8px;font-size:13px" placeholder="バックアップしたデータをここに貼ってね"></textarea>
       <button class="clear" id="restoreGo" type="button" style="margin-top:6px">この内容で復元する</button>
@@ -303,8 +306,9 @@ nBtn.onclick=async()=>{
     nstate.on=false;nSave();nUi();return;
   }
   if(!('Notification' in window)||!('PushManager' in window)){nMsg.textContent='この端末では通知が使えないみたい';return}
+  if(Notification.permission==='denied'){nMsg.textContent='通知がブロックされてるよ。Chromeのメニュー（︙）→ 設定 → サイトの設定 → 通知 で、kyoday.vercel.app を「許可」に変えてから、もう一度ONにしてね';return}
   const perm=await Notification.requestPermission();
-  if(perm!=='granted'){nMsg.textContent='通知が許可されなかったよ';return}
+  if(perm!=='granted'){nMsg.textContent='通知がブロックされてるよ。Chromeのメニュー（︙）→ 設定 → サイトの設定 → 通知 で、kyoday.vercel.app を「許可」に変えてから、もう一度ONにしてね';return}
   try{
     const key=await (await fetch('/api/notify')).json();
     const reg=await navigator.serviceWorker.ready;
