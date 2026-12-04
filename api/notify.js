@@ -129,6 +129,17 @@ module.exports = async function handler(req, res) {
       if (changed) await writePrefs(prefs);
       return res.status(200).json({ ok: true, sent: sent });
     }
+    if (body.action === "debug") {
+      if (!process.env.NOTIFY_TOKEN || body.token !== process.env.NOTIFY_TOKEN) return res.status(403).json({ error: "トークンが一致しません。" });
+      const prefs = await readPrefs();
+      const info = Object.keys(prefs).map(function (id) {
+        const e = prefs[id];
+        let host = "";
+        try { host = new URL(e.sub.endpoint).host; } catch (err) {}
+        return { host: host, time: e.time, date: e.date, lastSent: e.lastSent, titles: (e.titles || []).length };
+      });
+      return res.status(200).json({ ok: true, entries: info });
+    }
     return res.status(400).json({ error: "不明なactionです。" });
   } catch (error) {
     return res.status(500).json({ error: "サーバーエラーが発生しました。" });
