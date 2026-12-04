@@ -92,8 +92,10 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
         <input type="text" id="input" placeholder="今日やること" autocomplete="off">
         <button class="add-btn" type="submit">追加</button>
       </div>
-      <div class="row">
+      <div class="row" style="flex-wrap:wrap;align-items:center">
         <input type="date" id="due">
+        <span style="font-size:13px;color:#7a93a8">通知</span>
+        <input type="time" id="remind">
         <select id="prio">
           <option value="0">優先度なし</option>
           <option value="3">優先度・高</option>
@@ -154,7 +156,7 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
 const KEY='kyoday-todos-v1';
 let todos=[];
 try{todos=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){todos=[]}
-todos=todos.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0,added:t.added||t.due||''}));
+todos=todos.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0,added:t.added||t.due||'',remind:t.remind||''}));
 let filter='all',query='',sortMode='new',editing=-1;
 const list=document.getElementById('list'),empty=document.getElementById('empty'),count=document.getElementById('count');
 const d=new Date();
@@ -200,7 +202,7 @@ document.getElementById('restoreBtn').onclick=()=>{const b=document.getElementBy
 document.getElementById('restoreGo').onclick=()=>{
   try{const arr=JSON.parse(document.getElementById('restoreText').value);
     if(!Array.isArray(arr))throw 0;
-    todos=arr.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0,added:t.added||t.due||''}));
+    todos=arr.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0,added:t.added||t.due||'',remind:t.remind||''}));
     save();render();alert('復元したよ');
   }catch(e){alert('うまく読み込めなかった。コピーした内容をそのまま貼ってね')}
 };
@@ -238,10 +240,11 @@ function render(){
       const dt=document.createElement('input'); dt.type='date'; dt.value=t.due; dt.style.flex='1'; dt.style.padding='12px'; dt.style.fontSize='16px';
       const pr=document.createElement('select'); pr.style.flex='1'; pr.style.padding='12px'; pr.style.fontSize='16px';
       [['0','優先度なし'],['3','高'],['2','中'],['1','低']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(Number(v)===t.prio)o.selected=true;pr.appendChild(o)});
-      row2.append(dt,pr);
+      const rm=document.createElement('input'); rm.type='time'; rm.value=t.remind||''; rm.style.flex='1'; rm.style.padding='12px'; rm.style.fontSize='16px';
+      row2.append(dt,rm,pr);
       const row3=document.createElement('div'); row3.style.display='flex'; row3.style.gap='8px';
       const sv=document.createElement('button'); sv.className='icon-btn'; sv.textContent='保存'; sv.style.flex='1'; sv.style.padding='12px'; sv.style.fontSize='16px'; sv.style.background='#7ec8ee'; sv.style.color='#fff'; sv.style.fontWeight='700';
-      sv.onclick=()=>{if(tx.value.trim())todos[i].text=tx.value.trim(); todos[i].due=dt.value; todos[i].prio=Number(pr.value); editing=-1; save(); render()};
+      sv.onclick=()=>{if(tx.value.trim())todos[i].text=tx.value.trim(); todos[i].due=dt.value; todos[i].remind=rm.value; todos[i].prio=Number(pr.value); editing=-1; save(); render()};
       const cn=document.createElement('button'); cn.className='icon-btn'; cn.textContent='やめる'; cn.style.flex='1'; cn.style.padding='12px'; cn.style.fontSize='16px';
       cn.onclick=()=>{editing=-1;render()};
       row3.append(sv,cn);
@@ -258,6 +261,11 @@ function render(){
       if(!t.done&&t.due===todayStr)du.classList.add('today');
       du.textContent=(!t.done&&t.due<todayStr)?'期限切れ・'+dueLabel(t):dueLabel(t);
       main.appendChild(du);
+    }
+    if(t.remind){
+      const rd=document.createElement('span'); rd.className='due';
+      rd.textContent='通知 '+t.remind;
+      main.appendChild(rd);
     }
     const ed=document.createElement('button'); ed.className='icon-btn'; ed.textContent='編集';
     ed.onclick=()=>{editing=i;render()};
@@ -280,9 +288,9 @@ document.getElementById('form').onsubmit=e=>{
   e.preventDefault();
   const v=document.getElementById('input').value.trim();
   if(!v)return;
-  todos.push({text:v,done:false,due:document.getElementById('due').value,prio:Number(document.getElementById('prio').value),added:viewDay});
+  todos.push({text:v,done:false,due:document.getElementById('due').value,prio:Number(document.getElementById('prio').value),added:viewDay,remind:document.getElementById('remind').value});
   save();
-  document.getElementById('input').value='';document.getElementById('due').value='';document.getElementById('prio').value='0';
+  document.getElementById('input').value='';document.getElementById('due').value='';document.getElementById('prio').value='0';document.getElementById('remind').value='';
   render();
 };
 document.getElementById('search').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
@@ -317,6 +325,16 @@ async function scheduleLocal(){
       const titles=todos.filter(t=>t.added===ds&&!t.done).map(t=>t.text).slice(0,5);
       const body=titles.length?('あと'+titles.length+'件：'+titles.join('、')):((dt.getMonth()+1)+'/'+dt.getDate()+'のタスクを確認してね');
       notes.push({id:1000+i,title:'今日day',body:body,schedule:{at:dt,allowWhileIdle:true}});
+    }
+    let k=0;
+    for(const t of todos){
+      if(!t.remind||t.done||!t.added)continue;
+      const dp=t.added.split('-'),tp=t.remind.split(':');
+      if(dp.length<3||tp.length<1)continue;
+      const at=new Date(Number(dp[0]),Number(dp[1])-1,Number(dp[2]),Number(tp[0]),Number(tp[1]||0),0);
+      if(at.getTime()<=Date.now()||at.getTime()>Date.now()+7*24*3600*1000)continue;
+      notes.push({id:5000+k,title:'今日day',body:t.text,schedule:{at:at,allowWhileIdle:true}});
+      k++; if(k>=30)break;
     }
     if(notes.length)await LN.schedule({notifications:notes});
   }catch(e){}
