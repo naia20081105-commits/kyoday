@@ -306,9 +306,9 @@ nBtn.onclick=async()=>{
     nstate.on=false;nSave();nUi();return;
   }
   if(!('Notification' in window)||!('PushManager' in window)){nMsg.textContent='この端末では通知が使えないみたい';return}
-  if(Notification.permission==='denied'){nMsg.textContent='通知がブロックされてるよ。Chromeのメニュー（︙）→ 設定 → サイトの設定 → 通知 で、kyoday.vercel.app を「許可」に変えてから、もう一度ONにしてね';return}
+  if(Notification.permission==='denied'){nMsg.textContent='通知がブロックされてるよ。アプリのアイコンを長押し →「アプリ情報」→「通知」をONにしてから、もう一度ONにしてね';return}
   const perm=await Notification.requestPermission();
-  if(perm!=='granted'){nMsg.textContent='通知がブロックされてるよ。Chromeのメニュー（︙）→ 設定 → サイトの設定 → 通知 で、kyoday.vercel.app を「許可」に変えてから、もう一度ONにしてね';return}
+  if(perm!=='granted'){nMsg.textContent='通知がブロックされてるよ。アプリのアイコンを長押し →「アプリ情報」→「通知」をONにしてから、もう一度ONにしてね';return}
   try{
     const key=await (await fetch('/api/notify')).json();
     const reg=await navigator.serviceWorker.ready;
