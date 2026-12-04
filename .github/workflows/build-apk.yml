@@ -43,7 +43,7 @@ jobs:
         working-directory: native/android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-        run: gradle assembleDebug --no-daemon -Pandroid.injected.signing.store.file=$RUNNER_TEMP/kyoday.keystore -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD -Pandroid.injected.signing.key.alias=kyoday -Pandroid.injected.signing.key.password=$KEYSTORE_PASSWORD
+        run: gradle assembleDebug --no-daemon -Pandroid.injected.version.code=${{ github.run_number }} -Pandroid.injected.version.name=1.${{ github.run_number }} -Pandroid.injected.signing.store.file=$RUNNER_TEMP/kyoday.keystore -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD -Pandroid.injected.signing.key.alias=kyoday -Pandroid.injected.signing.key.password=$KEYSTORE_PASSWORD
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
@@ -54,4 +54,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest native/android/app/build/outputs/apk/debug/app-debug.apk --title "kyoday app" --notes "Latest build of the kyoday native app" 
+          echo "{\"build\": ${{ github.run_number }}}" > app-version.json
+          gh release create apk-latest native/android/app/build/outputs/apk/debug/app-debug.apk app-version.json --title "kyoday app" --notes "Latest build of the kyoday native app" 

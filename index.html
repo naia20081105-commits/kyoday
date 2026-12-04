@@ -68,6 +68,10 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
 </head>
 <body>
 <div class="wrap">
+<div id="updateBar" style="display:none;align-items:center;gap:10px;background:#fff3cd;border:1px solid #e6cf7a;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px">
+<span style="flex:1">新しいバージョンがあるよ</span>
+<button id="updateBtn" style="background:#f0b429;border:none;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer">アップデート</button>
+</div>
   <h1>今日day</h1>
   <div class="date" id="date"></div>
 <div class="cal">
@@ -372,6 +376,21 @@ document.getElementById('notifyTest').onclick=async()=>{
 nTime.onchange=()=>{nstate.time=nTime.value||'08:00';nSave();nUi();queueSync()};
 nUi();
 if(isNative)scheduleLocal();
+async function checkUpdate(){
+  if(!isNative)return;
+  try{
+    const AppP=window.Capacitor.Plugins.App;
+    if(!AppP)return;
+    const info=await AppP.getInfo();
+    const cur=parseInt(info.build,10)||0;
+    const r=await fetch('https://github.com/naia20081105-commits/kyoday/releases/download/apk-latest/app-version.json?t='+Date.now());
+    if(!r.ok)return;
+    const latest=await r.json();
+    if(latest&&latest.build>cur)document.getElementById('updateBar').style.display='flex';
+  }catch(e){}
+}
+document.getElementById('updateBtn').onclick=()=>{window.open('https://github.com/naia20081105-commits/kyoday/releases/download/apk-latest/app-debug.apk','_system')};
+checkUpdate();
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
