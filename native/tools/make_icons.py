@@ -21,3 +21,14 @@ for name, scale in dens.items():
     canvas.paste(art, ((S-art.width)//2, (S-art.height)//2), art)
     canvas.save(os.path.join(d, 'ic_launcher_foreground.png'))
 print('icons generated')
+
+# Splash image referenced by styles.xml (@drawable/splash) — the PNGs are not
+# committed, so generate one: white canvas with the icon centered.
+drawable_dir = os.path.join(res, 'drawable')
+os.makedirs(drawable_dir, exist_ok=True)
+S = 1080
+canvas = Image.new('RGBA', (S, S), (255, 255, 255, 255))
+art = src.resize((int(S*0.42), int(S*0.42)), Image.LANCZOS)
+canvas.paste(art, ((S-art.width)//2, (S-art.height)//2), art)
+canvas.save(os.path.join(drawable_dir, 'splash.png'))
+print('splash generated')
