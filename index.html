@@ -95,7 +95,7 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
       <div class="row" style="flex-wrap:wrap;align-items:center">
         <input type="date" id="due">
         <span style="font-size:13px;color:#7a93a8">通知</span>
-        <input type="time" id="remind">
+        <input type="datetime-local" id="remind">
         <select id="prio">
           <option value="0">優先度なし</option>
           <option value="3">優先度・高</option>
@@ -240,7 +240,7 @@ function render(){
       const dt=document.createElement('input'); dt.type='date'; dt.value=t.due; dt.style.flex='1'; dt.style.padding='12px'; dt.style.fontSize='16px';
       const pr=document.createElement('select'); pr.style.flex='1'; pr.style.padding='12px'; pr.style.fontSize='16px';
       [['0','優先度なし'],['3','高'],['2','中'],['1','低']].forEach(([v,n])=>{const o=document.createElement('option');o.value=v;o.textContent=n;if(Number(v)===t.prio)o.selected=true;pr.appendChild(o)});
-      const rm=document.createElement('input'); rm.type='time'; rm.value=t.remind||''; rm.style.flex='1'; rm.style.padding='12px'; rm.style.fontSize='16px';
+      const rm=document.createElement('input'); rm.type='datetime-local'; rm.value=t.remind||''; rm.style.flex='1'; rm.style.padding='12px'; rm.style.fontSize='16px';
       row2.append(dt,rm,pr);
       const row3=document.createElement('div'); row3.style.display='flex'; row3.style.gap='8px';
       const sv=document.createElement('button'); sv.className='icon-btn'; sv.textContent='保存'; sv.style.flex='1'; sv.style.padding='12px'; sv.style.fontSize='16px'; sv.style.background='#7ec8ee'; sv.style.color='#fff'; sv.style.fontWeight='700';
@@ -264,7 +264,8 @@ function render(){
     }
     if(t.remind){
       const rd=document.createElement('span'); rd.className='due';
-      rd.textContent='通知 '+t.remind;
+      const rdt=new Date(t.remind);
+      rd.textContent=isNaN(rdt)?'通知あり':('通知 '+(rdt.getMonth()+1)+'/'+rdt.getDate()+' '+rdt.getHours()+':'+pad(rdt.getMinutes()));
       main.appendChild(rd);
     }
     const ed=document.createElement('button'); ed.className='icon-btn'; ed.textContent='編集';
@@ -329,10 +330,9 @@ async function scheduleLocal(){
     let k=0;
     for(const t of todos){
       if(!t.remind||t.done||!t.added)continue;
-      const dp=t.added.split('-'),tp=t.remind.split(':');
-      if(dp.length<3||tp.length<1)continue;
-      const at=new Date(Number(dp[0]),Number(dp[1])-1,Number(dp[2]),Number(tp[0]),Number(tp[1]||0),0);
-      if(at.getTime()<=Date.now()||at.getTime()>Date.now()+7*24*3600*1000)continue;
+      const at=new Date(t.remind);
+      if(isNaN(at))continue;
+      if(at.getTime()<=Date.now()||at.getTime()>Date.now()+30*24*3600*1000)continue;
       notes.push({id:5000+k,title:'今日day',body:t.text,schedule:{at:at,allowWhileIdle:true}});
       k++; if(k>=30)break;
     }
