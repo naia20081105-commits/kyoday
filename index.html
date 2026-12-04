@@ -48,12 +48,36 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
 .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#7a93a8;font-size:14px}
 .clear{border:0;background:none;color:#e06a97;font-size:14px}
 .empty{text-align:center;color:#a9bcc9;padding:22px 0 6px}
+.cal{margin:4px 0 14px}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.cal-title{font-weight:700;color:#335;font-size:15px}
+.cal-nav{border:0;background:#eef6fb;color:#5b87a3;border-radius:10px;padding:6px 14px;font-size:16px}
+.cal-week,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-week span{text-align:center;font-size:11px;color:#7a93a8;padding:2px 0}
+.cal-grid button{border:0;background:#f4fbff;border-radius:10px;padding:7px 0 5px;font-size:13px;color:#335;position:relative}
+.cal-grid button.dim{opacity:.35}
+.cal-grid button.today{outline:2px solid #7ec8ee}
+.cal-grid button.sel{background:#7ec8ee;color:#fff;font-weight:700}
+.cal-grid button .n{display:block;font-size:10px;color:#e06a97;font-weight:700;min-height:12px}
+.cal-grid button.sel .n{color:#fff}
+.cal-today{border:0;background:none;color:#5b87a3;font-size:13px;margin:-6px 0 10px;padding:0}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>今日day</h1>
   <div class="date" id="date"></div>
+<div class="cal">
+  <div class="cal-head">
+    <button type="button" class="cal-nav" id="calPrev">&#8249;</button>
+    <div class="cal-title" id="calTitle"></div>
+    <button type="button" class="cal-nav" id="calNext">&#8250;</button>
+  </div>
+  <div class="cal-week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
+  <div class="cal-grid" id="calGrid"></div>
+</div>
+<button type="button" class="cal-today" id="calToday" style="display:none">今日にもどる</button>
   <div class="card">
     <div class="bar"><i id="barFill"></i></div>
     <div class="bar-text" id="barText"></div>
@@ -106,13 +130,42 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
 const KEY='kyoday-todos-v1';
 let todos=[];
 try{todos=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){todos=[]}
-todos=todos.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0}));
+todos=todos.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0,added:t.added||t.due||''}));
 let filter='all',query='',sortMode='new',editing=-1;
 const list=document.getElementById('list'),empty=document.getElementById('empty'),count=document.getElementById('count');
 const d=new Date();
 const pad=n=>String(n).padStart(2,'0');
 const todayStr=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 document.getElementById('date').textContent=d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';
+todos.forEach(t=>{if(!t.added)t.added=todayStr});
+let viewDay=todayStr,calY=d.getFullYear(),calM=d.getMonth();
+const fmtDay=(y,m,dd)=>y+'-'+pad(m+1)+'-'+pad(dd);
+function dayLabel(s){const p=s.split('-');const dt=new Date(Number(p[0]),Number(p[1])-1,Number(p[2]));return p[0]+'年'+Number(p[1])+'月'+Number(p[2])+'日（'+'日月火水木金土'[dt.getDay()]+'）'}
+function renderCalendar(){
+  document.getElementById('calTitle').textContent=calY+'年'+(calM+1)+'月';
+  const grid=document.getElementById('calGrid');grid.innerHTML='';
+  const first=new Date(calY,calM,1).getDay(),last=new Date(calY,calM+1,0).getDate();
+  const prevLast=new Date(calY,calM,0).getDate();
+  const counts={};todos.forEach(t=>{if(t.added)counts[t.added]=(counts[t.added]||0)+1});
+  const cells=[];
+  for(let i=first-1;i>=0;i--){const dd=prevLast-i;const pm=calM-1<0?11:calM-1,py=calM-1<0?calY-1:calY;cells.push({s:fmtDay(py,pm,dd),dd:dd,dim:true})}
+  for(let dd=1;dd<=last;dd++)cells.push({s:fmtDay(calY,calM,dd),dd:dd,dim:false});
+  while(cells.length%7)cells.push({s:'',dd:'',dim:true});
+  cells.forEach(c=>{
+    const b=document.createElement('button');b.type='button';
+    if(!c.s){b.className='dim';b.innerHTML='&nbsp;<span class="n"></span>';b.disabled=true;grid.appendChild(b);return}
+    if(c.dim)b.className='dim';
+    if(c.s===todayStr)b.classList.add('today');
+    if(c.s===viewDay)b.classList.add('sel');
+    b.innerHTML=c.dd+'<span class="n">'+(counts[c.s]?counts[c.s]+'件':'')+'</span>';
+    b.onclick=()=>{viewDay=c.s;const p=c.s.split('-');calY=Number(p[0]);calM=Number(p[1])-1;render()};
+    grid.appendChild(b);
+  });
+  document.getElementById('calToday').style.display=viewDay===todayStr?'none':'block';
+}
+document.getElementById('calPrev').onclick=()=>{calM--;if(calM<0){calM=11;calY--}renderCalendar()};
+document.getElementById('calNext').onclick=()=>{calM++;if(calM>11){calM=0;calY++}renderCalendar()};
+document.getElementById('calToday').onclick=()=>{viewDay=todayStr;calY=d.getFullYear();calM=d.getMonth();render()};
 function save(){localStorage.setItem(KEY,JSON.stringify(todos))}
 document.getElementById('backup').onclick=async()=>{
   const data=localStorage.getItem(KEY)||'[]';
@@ -123,7 +176,7 @@ document.getElementById('restoreBtn').onclick=()=>{const b=document.getElementBy
 document.getElementById('restoreGo').onclick=()=>{
   try{const arr=JSON.parse(document.getElementById('restoreText').value);
     if(!Array.isArray(arr))throw 0;
-    todos=arr.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0}));
+    todos=arr.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0,added:t.added||t.due||''}));
     save();render();alert('復元したよ');
   }catch(e){alert('うまく読み込めなかった。コピーした内容をそのまま貼ってね')}
 };
@@ -137,6 +190,7 @@ function dueLabel(t){
 }
 function visible(){
   let idx=todos.map((t,i)=>({t,i}));
+  if(!query)idx=idx.filter(x=>x.t.added===viewDay);
   if(filter==='active')idx=idx.filter(x=>!x.t.done);
   if(filter==='done')idx=idx.filter(x=>x.t.done);
   if(query)idx=idx.filter(x=>x.t.text.toLowerCase().includes(query));
@@ -145,6 +199,9 @@ function visible(){
   return idx;
 }
 function render(){
+  document.getElementById('date').textContent=dayLabel(viewDay);
+  document.getElementById('input').placeholder=viewDay===todayStr?'今日やること':'この日のやること';
+  renderCalendar();
   list.innerHTML='';
   visible().forEach(({t,i})=>{
     const li=document.createElement('li'); if(t.done)li.className='done';
@@ -186,18 +243,19 @@ function render(){
   });
   const has=visible().length>0;
   empty.style.display=has?'none':'block';
-  empty.innerHTML=todos.length?'見つからなかったよ':'まだ何もないよ<br>今日やることを追加してみてね';
-  const doneN=todos.filter(t=>t.done).length,left=todos.length-doneN;
-  count.textContent=todos.length?('あと '+left+' 個 / ぜんぶ '+todos.length+' 個'):'';
-  const pct=todos.length?Math.round(doneN/todos.length*100):0;
+  const dayTodos=todos.filter(t=>t.added===viewDay);
+  empty.innerHTML=query?'見つからなかったよ':(viewDay===todayStr?'まだ何もないよ<br>今日やることを追加してみてね':'この日はまだ何もないよ');
+  const doneN=dayTodos.filter(t=>t.done).length,left=dayTodos.length-doneN;
+  count.textContent=dayTodos.length?('あと '+left+' 個 / ぜんぶ '+dayTodos.length+' 個'):'';
+  const pct=dayTodos.length?Math.round(doneN/dayTodos.length*100):0;
   document.getElementById('barFill').style.width=pct+'%';
-  document.getElementById('barText').textContent=todos.length?('進み具合 '+pct+'%・完了 '+doneN+' 個'):'';
+  document.getElementById('barText').textContent=dayTodos.length?('進み具合 '+pct+'%・完了 '+doneN+' 個'):'';
 }
 document.getElementById('form').onsubmit=e=>{
   e.preventDefault();
   const v=document.getElementById('input').value.trim();
   if(!v)return;
-  todos.push({text:v,done:false,due:document.getElementById('due').value,prio:Number(document.getElementById('prio').value)});
+  todos.push({text:v,done:false,due:document.getElementById('due').value,prio:Number(document.getElementById('prio').value),added:viewDay});
   save();
   document.getElementById('input').value='';document.getElementById('due').value='';document.getElementById('prio').value='0';
   render();
