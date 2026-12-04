@@ -125,7 +125,10 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
     <div style="margin-top:14px">
       <div style="display:flex;justify-content:space-between;align-items:center">
         <span style="color:#7a93a8;font-size:14px">通知</span>
-        <button class="clear" id="notifyBtn" type="button" style="color:#5b87a3">通知をONにする</button>
+        <span style="display:flex;gap:10px;align-items:center">
+          <button class="clear" id="notifyTest" type="button" style="color:#5b87a3">テスト表示</button>
+          <button class="clear" id="notifyBtn" type="button" style="color:#5b87a3">通知をONにする</button>
+        </span>
       </div>
       <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
         <span style="font-size:13px;color:#7a93a8">時刻</span>
@@ -317,6 +320,16 @@ nBtn.onclick=async()=>{
     await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToUint8(key.vapidPublic)});
     nstate.on=true;nstate.time=nTime.value||'08:00';nSave();nUi();syncNotify();
   }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね'}
+};
+document.getElementById('notifyTest').onclick=async()=>{
+  if(!('Notification' in window)){nMsg.textContent='この端末では通知が使えないみたい';return}
+  if(Notification.permission!=='granted'){nMsg.textContent='通知の許可がまだだよ。先にONにしてね';return}
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    await reg.showNotification('今日day',{body:'テスト通知だよ。これが見えたら表示は大丈夫',icon:'/api/icon.js?s=192'});
+    const sub=await reg.pushManager.getSubscription();
+    nMsg.textContent=sub?'テストを出したよ。プッシュの登録もあるよ':'テストを出したよ。でもプッシュの登録が見つからないよ';
+  }catch(e){nMsg.textContent='テスト表示に失敗しちゃった'}
 };
 nTime.onchange=()=>{nstate.time=nTime.value||'08:00';nSave();nUi();queueSync()};
 nUi();
