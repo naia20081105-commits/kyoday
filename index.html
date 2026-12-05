@@ -145,6 +145,15 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
         <span style="flex:1;font-size:13px;color:#5b87a3">アプリの更新（アイコンなど）</span>
         <button class="clear" id="updateAlwaysBtn" type="button" style="color:#5b87a3;font-weight:700">最新版を入れる</button>
       </div>
+      <div style="margin-top:14px;border-top:1px solid #e3f0f8;padding-top:10px">
+        <div style="font-size:13px;color:#5b87a3;font-weight:700;margin-bottom:6px">要望・リクエスト</div>
+        <input type="text" id="reqName" placeholder="名前" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;margin-bottom:6px;box-sizing:border-box">
+        <textarea id="reqText" rows="3" placeholder="こんな機能がほしい、ここ直してほしい、とか書いてね" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;box-sizing:border-box"></textarea>
+        <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+          <button class="clear" id="reqSend" type="button" style="color:#5b87a3;font-weight:700">要望を送る</button>
+          <span id="reqMsg" style="font-size:12px;color:#7a93a8"></span>
+        </div>
+      </div>
     </div>
     <div id="restoreBox" style="display:none;margin-top:8px">
       <textarea id="restoreText" rows="3" style="width:100%;border:2px solid #cfe8f7;border-radius:12px;padding:8px;font-size:13px" placeholder="バックアップしたデータをここに貼ってね"></textarea>
@@ -428,6 +437,20 @@ document.getElementById('updateBtn').onclick=()=>{window.open('https://github.co
 checkUpdate();
 if(isNative)document.getElementById('updateRow').style.display='flex';
 document.getElementById('updateAlwaysBtn').onclick=()=>{window.open('https://github.com/naia20081105-commits/kyoday/releases/download/apk-latest/app-debug.apk','_system')};
+const reqName=document.getElementById('reqName'),reqText=document.getElementById('reqText'),reqMsg=document.getElementById('reqMsg');
+try{reqName.value=localStorage.getItem('kyoday-req-name')||''}catch(e){}
+document.getElementById('reqSend').onclick=async()=>{
+  const text=reqText.value.trim();
+  if(!text){reqMsg.textContent='内容を書いてね';return}
+  reqMsg.textContent='送ってるよ…';
+  try{
+    try{localStorage.setItem('kyoday-req-name',reqName.value.trim())}catch(e){}
+    const r=await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:reqName.value.trim(),text})});
+    if(!r.ok)throw 0;
+    reqMsg.textContent='送れたよ！ありがとう';
+    reqText.value='';
+  }catch(e){reqMsg.textContent='送れなかった…もう一回試してね'}
+};
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
