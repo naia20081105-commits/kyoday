@@ -1,6 +1,15 @@
 const { put, list } = require('@vercel/blob');
+const crypto = require('crypto');
 
 const PATH = 'app-requests.json';
+// 管理用の合言葉のSHA-256ハッシュ（合言葉そのものは保存しない）
+const ADMIN_HASH = 'PENDING_SETUP';
+
+function isAdmin(word) {
+  if (!word || ADMIN_HASH === 'PENDING_SETUP') return false;
+  const h = crypto.createHash('sha256').update(String(word)).digest('hex');
+  return h === ADMIN_HASH;
+}
 
 async function readState() {
   try {
@@ -43,6 +52,33 @@ module.exports = async function handler(req, res) {
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+      if (body.type === 'delete' || body.type === 'deleteReply') {
+        if (!isAdmin(body.admin)) {
+          res.status(403).json({ error: '管理用の合言葉が違うよ' });
+          return;
+        }
+        const state = await readState();
+        const idx = state.requests.findIndex(r => r.id === String(body.requestId || ''));
+        if (idx < 0) {
+          res.status(404).json({ error: '対象が見つからないよ' });
+          return;
+        }
+        if (body.type === 'delete') {
+          state.requests.splice(idx, 1);
+        } else {
+          const reps = Array.isArray(state.requests[idx].replies) ? state.requests[idx].replies : [];
+          const ri = reps.findIndex(r => r.at === String(body.replyAt || ''));
+          if (ri < 0) {
+            res.status(404).json({ error: '対象の返信が見つからないよ' });
+            return;
+          }
+          reps.splice(ri, 1);
+          state.requests[idx].replies = reps;
+        }
+        await writeState(state);
+        res.status(200).json({ ok: true });
+        return;
+      }
       const name = String(body.name || '').trim().slice(0, 50);
       const text = String(body.text || '').trim().slice(0, 1000);
       if (!text) {

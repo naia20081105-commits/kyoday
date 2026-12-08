@@ -145,27 +145,25 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
         <span style="flex:1;font-size:13px;color:#5b87a3">アプリの更新（アイコンなど）</span>
         <button class="clear" id="updateAlwaysBtn" type="button" style="color:#5b87a3;font-weight:700">最新版を入れる</button>
       </div>
-      <div style="margin-top:14px;border-top:1px solid #e3f0f8;padding-top:10px">
-        <div style="font-size:13px;color:#5b87a3;font-weight:700;margin-bottom:6px">要望・リクエスト</div>
-        <input type="text" id="reqName" placeholder="名前" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;margin-bottom:6px;box-sizing:border-box">
-        <textarea id="reqText" rows="3" placeholder="こんな機能がほしい、ここ直してほしい、とか書いてね" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;box-sizing:border-box"></textarea>
-        <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-          <button class="clear" id="reqSend" type="button" style="color:#5b87a3;font-weight:700">要望を送る</button>
-          <span id="reqMsg" style="font-size:12px;color:#7a93a8"></span>
-        </div>
-        <div style="margin-top:12px">
-          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
-            <span style="font-size:13px;color:#5b87a3;font-weight:700">みんなの要望と返信</span>
-            <button class="clear" id="reqReload" type="button" style="color:#5b87a3">更新</button>
-          </div>
-          <div id="reqList" style="font-size:13px;color:#335"></div>
-        </div>
-      </div>
     </div>
     <div id="restoreBox" style="display:none;margin-top:8px">
       <textarea id="restoreText" rows="3" style="width:100%;border:2px solid #cfe8f7;border-radius:12px;padding:8px;font-size:13px" placeholder="バックアップしたデータをここに貼ってね"></textarea>
       <button class="clear" id="restoreGo" type="button" style="margin-top:6px">この内容で復元する</button>
     </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+      <span style="font-size:14px;color:#5b87a3;font-weight:700;flex:1">要望・リクエスト</span>
+      <button class="clear" id="reqReload" type="button" style="color:#5b87a3">更新</button>
+      <button class="clear" id="reqAdmin" type="button" style="color:#5b87a3">管理</button>
+    </div>
+    <input type="text" id="reqName" placeholder="名前" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;margin-bottom:6px;box-sizing:border-box">
+    <textarea id="reqText" rows="3" placeholder="こんな機能がほしい、ここ直してほしい、とか書いてね" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;box-sizing:border-box"></textarea>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+      <button class="clear" id="reqSend" type="button" style="color:#5b87a3;font-weight:700">要望を送る</button>
+      <span id="reqMsg" style="font-size:12px;color:#7a93a8"></span>
+    </div>
+    <div id="reqList" style="font-size:13px;color:#335;margin-top:12px"></div>
   </div>
 </div>
 <script>
@@ -460,6 +458,29 @@ document.getElementById('reqSend').onclick=async()=>{
   }catch(e){reqMsg.textContent='送れなかった…もう一回試してね'}
 };
 const reqList=document.getElementById('reqList');
+let adminMode=false,adminKey='';
+try{adminKey=localStorage.getItem('kyoday-admin')||''}catch(e){}
+async function adminPost(payload){
+  const r=await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({admin:adminKey},payload))});
+  if(r.status===403){try{localStorage.removeItem('kyoday-admin')}catch(e){}adminKey='';adminMode=false;document.getElementById('reqAdmin').textContent='管理';alert('合言葉が違うか、まだ設定されてないよ');return false}
+  return r.ok;
+}
+document.getElementById('reqAdmin').onclick=()=>{
+  if(!adminMode){
+    if(!adminKey){
+      const w=prompt('管理用の合言葉を入れてね');
+      if(!w)return;
+      adminKey=w.trim();
+      try{localStorage.setItem('kyoday-admin',adminKey)}catch(e){}
+    }
+    adminMode=true;
+    document.getElementById('reqAdmin').textContent='管理中（終了）';
+  }else{
+    adminMode=false;
+    document.getElementById('reqAdmin').textContent='管理';
+  }
+  loadReqList();
+};
 function esc(t){const d=document.createElement('div');d.textContent=t||'';return d.innerHTML}
 function fmtAt(iso){try{const d=new Date(iso);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}catch(e){return ''}}
 async function loadReqList(){
@@ -471,14 +492,28 @@ async function loadReqList(){
     const items=(j.requests||[]).slice(-20).reverse();
     if(!items.length){reqList.innerHTML='<div style="color:#7a93a8;font-size:12px">まだ要望はないよ</div>';return}
     reqList.innerHTML=items.map(it=>{
-      const reps=(it.replies||[]).map(rp=>'<div style="margin:4px 0 0 12px;padding:6px 8px;background:#f2f9fd;border-radius:8px"><span style="font-weight:700;color:#5b87a3">'+esc(rp.name)+'</span> <span style="color:#7a93a8;font-size:11px">'+fmtAt(rp.at)+'</span><br>'+esc(rp.text)+'</div>').join('');
+      const reps=(it.replies||[]).map(rp=>'<div style="margin:4px 0 0 12px;padding:6px 8px;background:#f2f9fd;border-radius:8px"><span style="font-weight:700;color:#5b87a3">'+esc(rp.name)+'</span> <span style="color:#7a93a8;font-size:11px">'+fmtAt(rp.at)+'</span>'+(adminMode?' <button class="clear" type="button" data-delrep="'+it.id+'" data-at="'+rp.at+'" style="color:#d9534f;font-weight:700">消す</button>':'')+'<br>'+esc(rp.text)+'</div>').join('');
       return '<div style="border:1px solid #e3f0f8;border-radius:10px;padding:8px;margin-bottom:8px">'
-        +'<div><span style="font-weight:700">'+esc(it.name)+'</span> <span style="color:#7a93a8;font-size:11px">'+fmtAt(it.at)+'</span></div>'
+        +'<div><span style="font-weight:700">'+esc(it.name)+'</span> <span style="color:#7a93a8;font-size:11px">'+fmtAt(it.at)+'</span>'+(adminMode?' <button class="clear" type="button" data-del="'+it.id+'" style="color:#d9534f;font-weight:700">この要望を消す</button>':'')+'</div>'
         +'<div style="margin-top:2px">'+esc(it.text)+'</div>'
         +reps
         +'<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="rep-'+it.id+'" placeholder="返信を書く" style="flex:1;border:2px solid #cfeaf8;border-radius:10px;padding:6px 8px;font-size:13px;box-sizing:border-box"><button class="clear" type="button" data-rep="'+it.id+'" style="color:#5b87a3;font-weight:700">返信する</button></div>'
         +'</div>';
     }).join('');
+    if(adminMode){
+      reqList.querySelectorAll('[data-del]').forEach(btn=>{
+        btn.onclick=async()=>{
+          if(!confirm('この要望を消す？'))return;
+          if(await adminPost({type:'delete',requestId:btn.getAttribute('data-del')}))loadReqList();
+        };
+      });
+      reqList.querySelectorAll('[data-delrep]').forEach(btn=>{
+        btn.onclick=async()=>{
+          if(!confirm('この返信を消す？'))return;
+          if(await adminPost({type:'deleteReply',requestId:btn.getAttribute('data-delrep'),replyAt:btn.getAttribute('data-at')}))loadReqList();
+        };
+      });
+    }
     reqList.querySelectorAll('[data-rep]').forEach(btn=>{
       btn.onclick=async()=>{
         const id=btn.getAttribute('data-rep');
