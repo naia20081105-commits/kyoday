@@ -3,7 +3,7 @@ const crypto = require('crypto');
 
 const PATH = 'app-requests.json';
 // 管理用の合言葉のSHA-256ハッシュ（合言葉そのものは保存しない）
-const ADMIN_HASH = 'PENDING_SETUP';
+const ADMIN_HASH = '0099480035f84f43fd3a3466fa554211cc53f9841a187fdafbc937b7f753271b';
 
 function isAdmin(word) {
   if (!word || ADMIN_HASH === 'PENDING_SETUP') return false;
