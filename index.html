@@ -497,7 +497,7 @@ async function loadReqList(){
         +'<div><span style="font-weight:700">'+esc(it.name)+'</span> <span style="color:#7a93a8;font-size:11px">'+fmtAt(it.at)+'</span>'+(adminMode?' <button class="clear" type="button" data-del="'+it.id+'" style="color:#d9534f;font-weight:700">この要望を消す</button>':'')+'</div>'
         +'<div style="margin-top:2px">'+esc(it.text)+'</div>'
         +reps
-        +'<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="rep-'+it.id+'" placeholder="返信を書く" style="flex:1;border:2px solid #cfeaf8;border-radius:10px;padding:6px 8px;font-size:13px;box-sizing:border-box"><button class="clear" type="button" data-rep="'+it.id+'" style="color:#5b87a3;font-weight:700">返信する</button></div>'
+        +(adminKey?'<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="rep-'+it.id+'" placeholder="返信を書く" style="flex:1;border:2px solid #cfeaf8;border-radius:10px;padding:6px 8px;font-size:13px;box-sizing:border-box"><button class="clear" type="button" data-rep="'+it.id+'" style="color:#5b87a3;font-weight:700">返信する</button></div>':'')
         +'</div>';
     }).join('');
     if(adminMode){
@@ -523,7 +523,8 @@ async function loadReqList(){
         btn.textContent='送ってるよ…';
         try{
           try{localStorage.setItem('kyoday-req-name',reqName.value.trim())}catch(e){}
-          const r=await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'reply',requestId:id,name:reqName.value.trim(),text})});
+          const r=await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'reply',requestId:id,name:reqName.value.trim(),text,admin:adminKey})});
+          if(r.status===403){try{localStorage.removeItem('kyoday-admin')}catch(e){}adminKey='';alert('合言葉が違うか、まだ設定されてないよ');loadReqList();return}
           if(!r.ok)throw 0;
           loadReqList();
         }catch(e){btn.textContent='返信する';alert('送れなかった…もう一回試してね')}

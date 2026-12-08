@@ -87,6 +87,10 @@ module.exports = async function handler(req, res) {
       }
       const state = await readState();
       if (body.type === 'reply') {
+        if (!isAdmin(body.admin)) {
+          res.status(403).json({ error: '返信は管理用の合言葉が要るよ' });
+          return;
+        }
         const target = state.requests.find(r => r.id === String(body.requestId || ''));
         if (!target) {
           res.status(404).json({ error: '返信先の要望が見つからないよ' });
