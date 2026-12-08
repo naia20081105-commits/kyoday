@@ -7,8 +7,9 @@ async function readState() {
     const { blobs } = await list({ prefix: PATH });
     const hit = blobs.find(b => b.pathname === PATH);
     if (!hit) return { requests: [] };
-    const r = await fetch(hit.url, {
+    const r = await fetch(hit.url + '?t=' + Date.now(), {
       headers: { Authorization: `Bearer ${process.env.BLOB_READ_WRITE_TOKEN}` },
+      cache: 'no-store',
     });
     if (!r.ok) return { requests: [] };
     const j = await r.json();
