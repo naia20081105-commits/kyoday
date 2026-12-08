@@ -153,6 +153,13 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
           <button class="clear" id="reqSend" type="button" style="color:#5b87a3;font-weight:700">要望を送る</button>
           <span id="reqMsg" style="font-size:12px;color:#7a93a8"></span>
         </div>
+        <div style="margin-top:12px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <span style="font-size:13px;color:#5b87a3;font-weight:700">みんなの要望と返信</span>
+            <button class="clear" id="reqReload" type="button" style="color:#5b87a3">更新</button>
+          </div>
+          <div id="reqList" style="font-size:13px;color:#335"></div>
+        </div>
       </div>
     </div>
     <div id="restoreBox" style="display:none;margin-top:8px">
@@ -449,8 +456,48 @@ document.getElementById('reqSend').onclick=async()=>{
     if(!r.ok)throw 0;
     reqMsg.textContent='送れたよ！ありがとう';
     reqText.value='';
+    loadReqList();
   }catch(e){reqMsg.textContent='送れなかった…もう一回試してね'}
 };
+const reqList=document.getElementById('reqList');
+function esc(t){const d=document.createElement('div');d.textContent=t||'';return d.innerHTML}
+function fmtAt(iso){try{const d=new Date(iso);return (d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}catch(e){return ''}}
+async function loadReqList(){
+  reqList.innerHTML='<div style="color:#7a93a8;font-size:12px">読み込んでるよ…</div>';
+  try{
+    const r=await fetch('/api/request');
+    if(!r.ok)throw 0;
+    const j=await r.json();
+    const items=(j.requests||[]).slice(-20).reverse();
+    if(!items.length){reqList.innerHTML='<div style="color:#7a93a8;font-size:12px">まだ要望はないよ</div>';return}
+    reqList.innerHTML=items.map(it=>{
+      const reps=(it.replies||[]).map(rp=>'<div style="margin:4px 0 0 12px;padding:6px 8px;background:#f2f9fd;border-radius:8px"><span style="font-weight:700;color:#5b87a3">'+esc(rp.name)+'</span> <span style="color:#7a93a8;font-size:11px">'+fmtAt(rp.at)+'</span><br>'+esc(rp.text)+'</div>').join('');
+      return '<div style="border:1px solid #e3f0f8;border-radius:10px;padding:8px;margin-bottom:8px">'
+        +'<div><span style="font-weight:700">'+esc(it.name)+'</span> <span style="color:#7a93a8;font-size:11px">'+fmtAt(it.at)+'</span></div>'
+        +'<div style="margin-top:2px">'+esc(it.text)+'</div>'
+        +reps
+        +'<div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="rep-'+it.id+'" placeholder="返信を書く" style="flex:1;border:2px solid #cfeaf8;border-radius:10px;padding:6px 8px;font-size:13px;box-sizing:border-box"><button class="clear" type="button" data-rep="'+it.id+'" style="color:#5b87a3;font-weight:700">返信する</button></div>'
+        +'</div>';
+    }).join('');
+    reqList.querySelectorAll('[data-rep]').forEach(btn=>{
+      btn.onclick=async()=>{
+        const id=btn.getAttribute('data-rep');
+        const inp=document.getElementById('rep-'+id);
+        const text=inp.value.trim();
+        if(!text){inp.focus();return}
+        btn.textContent='送ってるよ…';
+        try{
+          try{localStorage.setItem('kyoday-req-name',reqName.value.trim())}catch(e){}
+          const r=await fetch('/api/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'reply',requestId:id,name:reqName.value.trim(),text})});
+          if(!r.ok)throw 0;
+          loadReqList();
+        }catch(e){btn.textContent='返信する';alert('送れなかった…もう一回試してね')}
+      };
+    });
+  }catch(e){reqList.innerHTML='<div style="color:#7a93a8;font-size:12px">読み込めなかった…</div>'}
+}
+document.getElementById('reqReload').onclick=loadReqList;
+loadReqList();
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>

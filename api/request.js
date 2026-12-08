@@ -45,10 +45,23 @@ module.exports = async function handler(req, res) {
       const name = String(body.name || '').trim().slice(0, 50);
       const text = String(body.text || '').trim().slice(0, 1000);
       if (!text) {
-        res.status(400).json({ error: '要望の内容が空だよ' });
+        res.status(400).json({ error: '内容が空だよ' });
         return;
       }
       const state = await readState();
+      if (body.type === 'reply') {
+        const target = state.requests.find(r => r.id === String(body.requestId || ''));
+        if (!target) {
+          res.status(404).json({ error: '返信先の要望が見つからないよ' });
+          return;
+        }
+        if (!Array.isArray(target.replies)) target.replies = [];
+        const reply = { name: name || 'ななし', text, at: new Date().toISOString() };
+        target.replies.push(reply);
+        await writeState(state);
+        res.status(200).json({ ok: true, reply });
+        return;
+      }
       const item = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
         name: name || 'ななし',
