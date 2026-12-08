@@ -534,6 +534,12 @@ async function loadReqList(){
 }
 document.getElementById('reqReload').onclick=loadReqList;
 loadReqList();
+setInterval(()=>{
+  let busy=false;
+  reqList.querySelectorAll('input').forEach(i=>{if(i.value.trim()||document.activeElement===i)busy=true});
+  if(!busy&&!document.hidden)loadReqList();
+},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadReqList()});
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
