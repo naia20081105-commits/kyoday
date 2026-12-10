@@ -63,6 +63,11 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
 #reqSheet{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:12px 18px 24px;box-shadow:0 -8px 30px rgba(80,130,170,.25);transform:translateY(110%);transition:transform .28s;z-index:41;box-sizing:border-box}
 #reqSheet.open{transform:none}
 .sheet-handle{width:44px;height:5px;border-radius:3px;background:#d7e7f2;margin:0 auto 10px}
+#splash{position:fixed;inset:0;background:#0a0a0c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:100;transition:opacity .45s}
+#splash.hide{opacity:0;pointer-events:none}
+#splash img{width:156px;height:156px;border-radius:36px;animation:splashPulse 1.2s ease-in-out infinite}
+#splash .splash-name{color:#fff;font-size:28px;font-weight:700;letter-spacing:.05em}
+@keyframes splashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 .cal{margin:4px 0 14px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .cal-title{font-weight:700;color:#335;font-size:15px}
@@ -80,6 +85,7 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
 </style>
 </head>
 <body>
+<div id="splash"><img src="api/icon?s=512" alt=""><div class="splash-name">今日day</div></div>
 <div class="wrap">
 <div id="updateBar" style="display:none;align-items:center;gap:10px;background:#fff3cd;border:1px solid #e6cf7a;border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px">
 <span style="flex:1">新しいバージョンがあるよ</span>
@@ -562,6 +568,7 @@ setInterval(()=>{
   if(!busy&&!document.hidden)loadReqList();
 },30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadReqList()});
+setTimeout(()=>{const sp=document.getElementById('splash');if(sp){sp.classList.add('hide');setTimeout(()=>sp.remove(),500)}},900);
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
