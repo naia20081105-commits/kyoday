@@ -81,6 +81,19 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
 .cal-grid button .n{display:block;font-size:10px;color:#e06a97;font-weight:700;min-height:12px}
 .cal-grid button.sel .n{color:#fff}
 .cal-today{border:0;background:none;color:#5b87a3;font-size:13px;margin:-6px 0 10px;padding:0}
+li.snap{transition:transform .2s}
+.drag-handle{flex:none;color:#b9cfdd;font-size:18px;padding:4px 2px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+li.dragging{opacity:.94;box-shadow:0 8px 20px rgba(80,130,170,.28);border-radius:14px;z-index:5;background:#fff}
+#undoToast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,90px);background:#335;color:#fff;border-radius:14px;padding:12px 16px;display:flex;gap:14px;align-items:center;font-size:14px;box-shadow:0 10px 26px rgba(40,70,95,.35);transition:transform .25s;z-index:60;max-width:92vw}
+#undoToast.show{transform:translate(-50%,0)}
+#undoToast button{border:0;background:none;color:#8ecfee;font-weight:700;font-size:14px;padding:0;flex:none}
+.badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:99px;background:#f26076;color:#fff;font-size:11px;font-weight:700;margin-left:5px;vertical-align:2px}
+.tabs button.on .badge{background:#fff;color:#e06a97}
+.chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chips button{border:2px solid #e3f0f8;background:#fff;color:#7a93a8;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700}
+.chips button.on{background:#eaf6fd;border-color:#7ec8ee;color:#5b87a3}
+.cal-legend{font-size:11px;color:#a9bcc9;margin-top:6px;display:flex;align-items:center;gap:4px}
+.cal-legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
 
 </style>
 </head>
@@ -101,6 +114,7 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
   </div>
   <div class="cal-week"><span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span></div>
   <div class="cal-grid" id="calGrid"></div>
+  <div class="cal-legend">完了した日 <i style="background:#e3f2fb"></i><i style="background:#bfe3f7"></i><i style="background:#8ecfee"></i><i style="background:#5db3e8"></i> 多いほど濃いよ</div>
 </div>
 <button type="button" class="cal-today" id="calToday" style="display:none">今日にもどる</button>
   <div class="card">
@@ -126,8 +140,15 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
     <div class="search"><input type="search" id="search" placeholder="検索"></div>
     <div class="tabs" id="tabs">
       <button type="button" data-f="all" class="on">すべて</button>
-      <button type="button" data-f="active">未完了</button>
+      <button type="button" data-f="active">未完了<span class="badge" id="activeBadge" style="display:none"></span></button>
       <button type="button" data-f="done">完了</button>
+    </div>
+    <div class="chips" id="prioChips">
+      <button type="button" data-p="-1" class="on">優先度ぜんぶ</button>
+      <button type="button" data-p="3">高</button>
+      <button type="button" data-p="2">中</button>
+      <button type="button" data-p="1">低</button>
+      <button type="button" data-p="0">なし</button>
     </div>
     <div class="sortrow">
       <span>並び替え</span>
@@ -194,12 +215,13 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
     <span id="reqMsg" style="font-size:12px;color:#7a93a8"></span>
   </div>
 </div>
+<div id="undoToast"><span id="undoMsg"></span><button type="button" id="undoBtn">取り消し</button></div>
 <script>
 const KEY='kyoday-todos-v1';
 let todos=[];
 try{todos=JSON.parse(localStorage.getItem(KEY))||[]}catch(e){todos=[]}
 todos=todos.map(t=>({text:t.text||'',done:!!t.done,due:t.due||'',prio:t.prio||0,added:t.added||t.due||'',remind:t.remind||''}));
-let filter='all',query='',sortMode='new',editing=-1;
+let filter='all',query='',sortMode='new',editing=-1,prioFilter=-1;
 const list=document.getElementById('list'),empty=document.getElementById('empty'),count=document.getElementById('count');
 const d=new Date();
 const pad=n=>String(n).padStart(2,'0');
@@ -214,7 +236,7 @@ function renderCalendar(){
   const grid=document.getElementById('calGrid');grid.innerHTML='';
   const first=new Date(calY,calM,1).getDay(),last=new Date(calY,calM+1,0).getDate();
   const prevLast=new Date(calY,calM,0).getDate();
-  const counts={};todos.forEach(t=>{if(t.added)counts[t.added]=(counts[t.added]||0)+1});
+  const counts={},doneCounts={};todos.forEach(t=>{if(t.added){counts[t.added]=(counts[t.added]||0)+1;if(t.done)doneCounts[t.added]=(doneCounts[t.added]||0)+1}});
   const cells=[];
   for(let i=first-1;i>=0;i--){const dd=prevLast-i;const pm=calM-1<0?11:calM-1,py=calM-1<0?calY-1:calY;cells.push({s:fmtDay(py,pm,dd),dd:dd,dim:true})}
   for(let dd=1;dd<=last;dd++)cells.push({s:fmtDay(calY,calM,dd),dd:dd,dim:false});
@@ -225,6 +247,8 @@ function renderCalendar(){
     if(c.dim)b.className='dim';
     if(c.s===todayStr)b.classList.add('today');
     if(c.s===viewDay)b.classList.add('sel');
+    const dc=doneCounts[c.s]||0;
+    if(dc&&c.s!==viewDay){b.style.background=dc>=6?'#5db3e8':dc>=4?'#8ecfee':dc>=2?'#bfe3f7':'#e3f2fb';if(dc>=6)b.style.color='#fff'}
     b.innerHTML=c.dd+'<span class="n">'+(counts[c.s]?counts[c.s]+'件':'')+'</span>';
     b.onclick=()=>{viewDay=c.s;const p=c.s.split('-');calY=Number(p[0]);calM=Number(p[1])-1;render()};
     grid.appendChild(b);
@@ -260,6 +284,7 @@ function visible(){
   let idx=todos.map((t,i)=>({t,i}));
   if(!query)idx=idx.filter(x=>x.t.added===viewDay);
   if(filter==='active')idx=idx.filter(x=>!x.t.done);
+  if(prioFilter>=0)idx=idx.filter(x=>x.t.prio===prioFilter);
   if(filter==='done')idx=idx.filter(x=>x.t.done);
   if(query)idx=idx.filter(x=>x.t.text.toLowerCase().includes(query));
   if(sortMode==='due')idx.sort((a,b)=>((a.t.due||'9999')<(b.t.due||'9999')?-1:1));
@@ -314,7 +339,10 @@ function render(){
     ed.onclick=()=>{editing=i;render()};
     const del=document.createElement('button'); del.className='icon-btn del'; del.textContent='消す';
     del.onclick=()=>{todos.splice(i,1);save();render()};
-    li.append(cb,dot,main,ed,del); list.appendChild(li);
+    const handle=document.createElement('span');
+    handle.className='drag-handle';handle.textContent='≡';handle.title='ドラッグで並べ替え';
+    li.append(cb,dot,main,ed,del,handle); list.appendChild(li);
+    attachSwipe(li,i);attachDrag(li,handle);
   });
   const has=visible().length>0;
   empty.style.display=has?'none':'block';
@@ -325,10 +353,13 @@ function render(){
   if(query)empty.innerHTML=icoSearch+'<div class="empty-title">見つからなかったよ</div><div class="empty-sub">別の言葉で探してみてね</div>';
   else if(filter==='active'&&dayTodos.length)empty.innerHTML=icoCheck+'<div class="empty-title">ぜんぶ終わってるよ</div><div class="empty-sub">この日のタスクは全部完了。おつかれさま！</div>';
   else if(filter==='done'&&dayTodos.length)empty.innerHTML=icoCheck+'<div class="empty-title">まだ完了したタスクはないよ</div><div class="empty-sub">終わったタスクがここに出るよ</div>';
+  else if(prioFilter>=0&&dayTodos.length)empty.innerHTML=icoSearch+'<div class="empty-title">この優先度のタスクはないよ</div><div class="empty-sub">優先度の絞り込みを変えてみてね</div>';
   else if(viewDay===todayStr)empty.innerHTML=icoSun+'<div class="empty-title">今日はまだタスクがないよ</div><div class="empty-sub">上の欄に今日やることを書いて「追加」を押してね</div>';
   else empty.innerHTML=icoSun+'<div class="empty-title">この日はタスクがないよ</div><div class="empty-sub">上の欄に書くと、この日のタスクとして追加されるよ</div>';
   const doneN=dayTodos.filter(t=>t.done).length,left=dayTodos.length-doneN;
   count.textContent=dayTodos.length?('あと '+left+' 個 / ぜんぶ '+dayTodos.length+' 個'):'';
+  const badge=document.getElementById('activeBadge');
+  badge.textContent=left;badge.style.display=left?'inline-block':'none';
   const pct=dayTodos.length?Math.round(doneN/dayTodos.length*100):0;
   document.getElementById('barFill').style.width=pct+'%';
   document.getElementById('barText').textContent=dayTodos.length?('進み具合 '+pct+'%・完了 '+doneN+' 個'):'';
@@ -345,10 +376,16 @@ document.getElementById('form').onsubmit=e=>{
 };
 document.getElementById('search').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
 document.getElementById('tabs').onclick=e=>{
-  if(e.target.dataset.f){filter=e.target.dataset.f;
+  const tb=e.target.closest('button'); if(tb&&tb.dataset.f){filter=tb.dataset.f;
     document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.f===filter));
     render();}
 };
+document.getElementById('prioChips').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  prioFilter=Number(b.dataset.p);
+  [...document.querySelectorAll('#prioChips button')].forEach(x=>x.classList.toggle('on',x===b));
+  render();
+});
 document.getElementById('sort').onchange=e=>{sortMode=e.target.value;render()};
 document.getElementById('clear').onclick=()=>{todos=todos.filter(t=>!t.done);editing=-1;save();render()};
 const NKEY='kyoday-notify-v1';
@@ -569,6 +606,105 @@ setInterval(()=>{
 },30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadReqList()});
 setTimeout(()=>{const sp=document.getElementById('splash');if(sp){sp.classList.add('hide');setTimeout(()=>sp.remove(),500)}},900);
+let undoSnapshot=null,undoTimer=null;
+function showUndo(msg){
+  document.getElementById('undoMsg').textContent=msg;
+  const toast=document.getElementById('undoToast');
+  toast.classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(()=>{toast.classList.remove('show');undoSnapshot=null},4000);
+}
+document.getElementById('undoBtn').onclick=()=>{
+  if(undoSnapshot){todos=undoSnapshot;undoSnapshot=null;save();render()}
+  document.getElementById('undoToast').classList.remove('show');
+};
+function attachSwipe(li,i){
+  let sx=0,sy=0,dx=0,active=false,decided=false;
+  li.addEventListener('touchstart',e=>{
+    if(e.target.closest('.drag-handle'))return;
+    const t=e.touches[0];sx=t.clientX;sy=t.clientY;dx=0;active=true;decided=false;
+    li.classList.remove('snap');
+  },{passive:true});
+  li.addEventListener('touchmove',e=>{
+    if(!active)return;
+    const t=e.touches[0],mx=t.clientX-sx,my=t.clientY-sy;
+    if(!decided){
+      if(Math.abs(mx)<12&&Math.abs(my)<12)return;
+      decided=true;
+      if(Math.abs(my)>Math.abs(mx)){active=false;return}
+    }
+    e.preventDefault();
+    dx=mx;
+    li.style.transform='translateX('+dx+'px)';
+    li.style.background=dx>40?'#e6f7ec':(dx<-40?'#ffe9f0':'');
+  },{passive:false});
+  const end=()=>{
+    if(!active)return;active=false;
+    li.classList.add('snap');
+    if(dx>70){
+      undoSnapshot=JSON.parse(JSON.stringify(todos));
+      todos[i].done=!todos[i].done;save();render();
+      showUndo(todos[i].done?'完了にしたよ':'未完了に戻したよ');
+    }else if(dx<-70){
+      undoSnapshot=JSON.parse(JSON.stringify(todos));
+      const name=todos[i].text;
+      todos.splice(i,1);save();render();
+      showUndo('「'+name+'」を消したよ');
+    }else{li.style.transform='';li.style.background=''}
+    dx=0;
+  };
+  li.addEventListener('touchend',end);
+  li.addEventListener('touchcancel',end);
+}
+function attachDrag(li,handle){
+  handle.addEventListener('touchstart',e=>{
+    if(sortMode!=='new'||query){showUndo('並べ替えは「追加順」のときにできるよ');return}
+    e.preventDefault();
+    const items=[...list.children];
+    const startIdx=items.indexOf(li);
+    const h=li.offsetHeight;
+    const sy=e.touches[0].clientY;
+    let curIdx=startIdx;
+    li.classList.add('dragging');
+    li.style.position='relative';
+    const move=ev=>{
+      ev.preventDefault();
+      const dy=ev.touches[0].clientY-sy;
+      li.style.transform='translateY('+dy+'px)';
+      const target=Math.max(0,Math.min(items.length-1,startIdx+Math.round(dy/h)));
+      if(target!==curIdx){
+        curIdx=target;
+        items.forEach((el,idx)=>{
+          if(el===li)return;
+          let shift=0;
+          if(startIdx<curIdx&&idx>startIdx&&idx<=curIdx)shift=-h;
+          else if(startIdx>curIdx&&idx<startIdx&&idx>=curIdx)shift=h;
+          el.style.transition='transform .15s';
+          el.style.transform=shift?('translateY('+shift+'px)'):'';
+        });
+      }
+    };
+    const up=()=>{
+      document.removeEventListener('touchmove',move);
+      document.removeEventListener('touchend',up);
+      document.removeEventListener('touchcancel',up);
+      if(curIdx!==startIdx){
+        const vis=visible();
+        const order=vis.map(x=>x.i);
+        const moved=order.splice(startIdx,1)[0];
+        order.splice(curIdx,0,moved);
+        const slots=vis.map(x=>x.i).sort((a,b)=>a-b);
+        const copy=todos.slice();
+        slots.forEach((slot,k)=>{copy[slot]=todos[order[k]]});
+        todos=copy;save();
+      }
+      render();
+    };
+    document.addEventListener('touchmove',move,{passive:false});
+    document.addEventListener('touchend',up);
+    document.addEventListener('touchcancel',up);
+  },{passive:false});
+}
 render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
