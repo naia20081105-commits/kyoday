@@ -50,6 +50,19 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
 .meta{display:flex;justify-content:space-between;align-items:center;margin-top:14px;color:#7a93a8;font-size:14px}
 .clear{border:0;background:none;color:#e06a97;font-size:14px}
 .empty{text-align:center;color:#a9bcc9;padding:22px 0 6px}
+.empty-title{font-size:16px;font-weight:700;color:#7a93a8;margin-top:8px}
+.empty-sub{font-size:13px;color:#a9bcc9;margin-top:4px;line-height:1.6}
+.tgl{position:relative;display:inline-block;width:52px;height:30px;flex:none}
+.tgl input{opacity:0;width:0;height:0;position:absolute}
+.tgl-track{position:absolute;inset:0;background:#cfdde8;border-radius:999px;transition:background .2s;cursor:pointer}
+.tgl-knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);transition:left .2s}
+.tgl input:checked + .tgl-track{background:#7ec8ee}
+.tgl input:checked + .tgl-track .tgl-knob{left:25px}
+#sheetOverlay{position:fixed;inset:0;background:rgba(40,70,95,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}
+#sheetOverlay.open{opacity:1;pointer-events:auto}
+#reqSheet{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:#fff;border-radius:22px 22px 0 0;padding:12px 18px 24px;box-shadow:0 -8px 30px rgba(80,130,170,.25);transform:translateY(110%);transition:transform .28s;z-index:41;box-sizing:border-box}
+#reqSheet.open{transform:none}
+.sheet-handle{width:44px;height:5px;border-radius:3px;background:#d7e7f2;margin:0 auto 10px}
 .cal{margin:4px 0 14px}
 .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .cal-title{font-weight:700;color:#335;font-size:15px}
@@ -133,7 +146,7 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
         <span style="color:#7a93a8;font-size:14px">通知</span>
         <span style="display:flex;gap:10px;align-items:center">
           <button class="clear" id="notifyTest" type="button" style="color:#5b87a3">テスト表示</button>
-          <button class="clear" id="notifyBtn" type="button" style="color:#5b87a3">通知をONにする</button>
+          <label class="tgl"><input type="checkbox" id="notifyToggle"><span class="tgl-track"><span class="tgl-knob"></span></span></label>
         </span>
       </div>
       <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
@@ -157,13 +170,22 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
       <button class="clear" id="reqReload" type="button" style="color:#5b87a3">更新</button>
       <button class="clear" id="reqAdmin" type="button" style="color:#5b87a3">管理</button>
     </div>
-    <input type="text" id="reqName" placeholder="名前" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;margin-bottom:6px;box-sizing:border-box">
-    <textarea id="reqText" rows="3" placeholder="こんな機能がほしい、ここ直してほしい、とか書いてね" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;box-sizing:border-box"></textarea>
-    <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
-      <button class="clear" id="reqSend" type="button" style="color:#5b87a3;font-weight:700">要望を送る</button>
-      <span id="reqMsg" style="font-size:12px;color:#7a93a8"></span>
-    </div>
+    <button class="clear" id="reqOpen" type="button" style="color:#fff;background:#7ec8ee;font-weight:700;border-radius:12px;padding:10px 16px;width:100%">要望を書く</button>
     <div id="reqList" style="font-size:13px;color:#335;margin-top:12px"></div>
+  </div>
+</div>
+<div id="sheetOverlay"></div>
+<div id="reqSheet">
+  <div class="sheet-handle"></div>
+  <div style="display:flex;align-items:center;margin-bottom:8px">
+    <span style="flex:1;font-weight:700;color:#5b87a3;font-size:15px">要望を書く</span>
+    <button class="clear" id="reqClose" type="button" style="color:#5b87a3">閉じる</button>
+  </div>
+  <input type="text" id="reqName" placeholder="名前" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;margin-bottom:6px;box-sizing:border-box">
+  <textarea id="reqText" rows="4" placeholder="こんな機能がほしい、ここ直してほしい、とか書いてね" style="width:100%;border:2px solid #cfeaf8;border-radius:10px;padding:8px;font-size:14px;box-sizing:border-box"></textarea>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:6px">
+    <button class="clear" id="reqSend" type="button" style="color:#fff;background:#7ec8ee;font-weight:700;border-radius:10px;padding:8px 16px">要望を送る</button>
+    <span id="reqMsg" style="font-size:12px;color:#7a93a8"></span>
   </div>
 </div>
 <script>
@@ -291,7 +313,14 @@ function render(){
   const has=visible().length>0;
   empty.style.display=has?'none':'block';
   const dayTodos=todos.filter(t=>t.added===viewDay);
-  empty.innerHTML=query?'見つからなかったよ':(viewDay===todayStr?'まだ何もないよ<br>今日やることを追加してみてね':'この日はまだ何もないよ');
+  const icoSun='<svg width="52" height="52" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="24" r="9" stroke="#a9c8dd" stroke-width="2.5"/><path d="M26 6v4M26 38v4M8 24h4M40 24h4M13 11l3 3M36 34l3 3M39 11l-3 3M16 34l-3 3" stroke="#a9c8dd" stroke-width="2.5" stroke-linecap="round"/><path d="M8 46c4-3 8-3 12 0s8 3 12 0 8-3 12 0" stroke="#7ec8ee" stroke-width="2.5" stroke-linecap="round"/></svg>';
+  const icoCheck='<svg width="52" height="52" viewBox="0 0 52 52" fill="none"><circle cx="26" cy="26" r="17" stroke="#a9c8dd" stroke-width="2.5"/><path d="M17 27l6 6 12-13" stroke="#7ec8ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const icoSearch='<svg width="52" height="52" viewBox="0 0 52 52" fill="none"><circle cx="23" cy="23" r="12" stroke="#a9c8dd" stroke-width="2.5"/><path d="M32 32l10 10" stroke="#7ec8ee" stroke-width="3" stroke-linecap="round"/></svg>';
+  if(query)empty.innerHTML=icoSearch+'<div class="empty-title">見つからなかったよ</div><div class="empty-sub">別の言葉で探してみてね</div>';
+  else if(filter==='active'&&dayTodos.length)empty.innerHTML=icoCheck+'<div class="empty-title">ぜんぶ終わってるよ</div><div class="empty-sub">この日のタスクは全部完了。おつかれさま！</div>';
+  else if(filter==='done'&&dayTodos.length)empty.innerHTML=icoCheck+'<div class="empty-title">まだ完了したタスクはないよ</div><div class="empty-sub">終わったタスクがここに出るよ</div>';
+  else if(viewDay===todayStr)empty.innerHTML=icoSun+'<div class="empty-title">今日はまだタスクがないよ</div><div class="empty-sub">上の欄に今日やることを書いて「追加」を押してね</div>';
+  else empty.innerHTML=icoSun+'<div class="empty-title">この日はタスクがないよ</div><div class="empty-sub">上の欄に書くと、この日のタスクとして追加されるよ</div>';
   const doneN=dayTodos.filter(t=>t.done).length,left=dayTodos.length-doneN;
   count.textContent=dayTodos.length?('あと '+left+' 個 / ぜんぶ '+dayTodos.length+' 個'):'';
   const pct=dayTodos.length?Math.round(doneN/dayTodos.length*100):0;
@@ -319,10 +348,10 @@ document.getElementById('clear').onclick=()=>{todos=todos.filter(t=>!t.done);edi
 const NKEY='kyoday-notify-v1';
 let nstate={on:false,time:'08:00'};
 try{nstate=Object.assign(nstate,JSON.parse(localStorage.getItem(NKEY))||{})}catch(e){}
-const nTime=document.getElementById('notifyTime'),nBtn=document.getElementById('notifyBtn'),nMsg=document.getElementById('notifyMsg');
+const nTime=document.getElementById('notifyTime'),nTgl=document.getElementById('notifyToggle'),nMsg=document.getElementById('notifyMsg');
 nTime.value=nstate.time||'08:00';
 function nSave(){localStorage.setItem(NKEY,JSON.stringify(nstate))}
-function nUi(){nBtn.textContent=nstate.on?'通知をOFFにする':'通知をONにする';nMsg.textContent=nstate.on?('毎日 '+nstate.time+' ごろに今日のタスクを通知するよ'):''}
+function nUi(){nTgl.checked=nstate.on;nMsg.textContent=nstate.on?('毎日 '+nstate.time+' ごろに今日のタスクを通知するよ'):''}
 const isNative=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const LN=isNative?window.Capacitor.Plugins.LocalNotifications:null;
 async function scheduleLocal(){
@@ -379,34 +408,35 @@ async function syncNotify(){
   }catch(e){}
 }
 function queueSync(){clearTimeout(syncTimer);syncTimer=setTimeout(isNative?scheduleLocal:syncNotify,1500)}
-nBtn.onclick=async()=>{
+async function setNotify(want){
   if(isNative&&LN){
-    if(nstate.on){
+    if(!want){
       try{const pend=await LN.getPending();if(pend.notifications&&pend.notifications.length)await LN.cancel({notifications:pend.notifications.map(n=>({id:n.id}))})}catch(e){}
       nstate.on=false;nSave();nUi();return;
     }
     try{
       const perm=await LN.requestPermissions();
-      if(!perm||perm.display!=='granted'){nMsg.textContent='通知の許可がまだだよ。アプリ情報から通知を許可してね';return}
+      if(!perm||perm.display!=='granted'){nMsg.textContent='通知の許可がまだだよ。アプリ情報から通知を許可してね';nUi();return}
       nstate.on=true;nstate.time=nTime.value||'08:00';nSave();nUi();scheduleLocal();
-    }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね'}
+    }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね';nUi()}
     return;
   }
-  if(nstate.on){
+  if(!want){
     try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await fetch('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'remove',endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}
     nstate.on=false;nSave();nUi();return;
   }
-  if(!('Notification' in window)||!('PushManager' in window)){nMsg.textContent='この端末では通知が使えないみたい';return}
-  if(Notification.permission==='denied'){nMsg.textContent='通知がブロックされてるよ。アプリのアイコンを長押し →「アプリ情報」→「通知」をONにしてから、もう一度ONにしてね';return}
+  if(!('Notification' in window)||!('PushManager' in window)){nMsg.textContent='この端末では通知が使えないみたい';nUi();return}
+  if(Notification.permission==='denied'){nMsg.textContent='通知がブロックされてるよ。アプリのアイコンを長押し →「アプリ情報」→「通知」をONにしてから、もう一度ONにしてね';nUi();return}
   const perm=await Notification.requestPermission();
-  if(perm!=='granted'){nMsg.textContent='通知がブロックされてるよ。アプリのアイコンを長押し →「アプリ情報」→「通知」をONにしてから、もう一度ONにしてね';return}
+  if(perm!=='granted'){nMsg.textContent='通知がブロックされてるよ。アプリのアイコンを長押し →「アプリ情報」→「通知」をONにしてから、もう一度ONにしてね';nUi();return}
   try{
     const key=await (await fetch('/api/notify')).json();
     const reg=await navigator.serviceWorker.ready;
     await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToUint8(key.vapidPublic)});
     nstate.on=true;nstate.time=nTime.value||'08:00';nSave();nUi();syncNotify();
-  }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね'}
-};
+  }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね';nUi()}
+}
+nTgl.onchange=()=>{setNotify(nTgl.checked)};
 document.getElementById('notifyTest').onclick=async()=>{
   if(isNative&&LN){
     try{await LN.schedule({notifications:[{id:9999,title:'今日day',body:'テスト通知だよ。これが見えたら表示は大丈夫',schedule:{at:new Date(Date.now()+3000),allowWhileIdle:true}}]});nMsg.textContent='3秒後にテストを出すよ'}
@@ -443,6 +473,12 @@ checkUpdate();
 if(isNative)document.getElementById('updateRow').style.display='flex';
 document.getElementById('updateAlwaysBtn').onclick=()=>{window.open('https://github.com/naia20081105-commits/kyoday/releases/download/apk-latest/app-debug.apk','_system')};
 const reqName=document.getElementById('reqName'),reqText=document.getElementById('reqText'),reqMsg=document.getElementById('reqMsg');
+const reqSheet=document.getElementById('reqSheet'),sheetOverlay=document.getElementById('sheetOverlay');
+function openSheet(){reqSheet.classList.add('open');sheetOverlay.classList.add('open');setTimeout(()=>{try{reqText.focus()}catch(e){}},300)}
+function closeSheet(){reqSheet.classList.remove('open');sheetOverlay.classList.remove('open')}
+document.getElementById('reqOpen').onclick=openSheet;
+document.getElementById('reqClose').onclick=closeSheet;
+sheetOverlay.onclick=closeSheet;
 try{reqName.value=localStorage.getItem('kyoday-req-name')||''}catch(e){}
 document.getElementById('reqSend').onclick=async()=>{
   const text=reqText.value.trim();
@@ -455,6 +491,7 @@ document.getElementById('reqSend').onclick=async()=>{
     reqMsg.textContent='送れたよ！ありがとう';
     reqText.value='';
     loadReqList();
+    setTimeout(closeSheet,700);
   }catch(e){reqMsg.textContent='送れなかった…もう一回試してね'}
 };
 const reqList=document.getElementById('reqList');
