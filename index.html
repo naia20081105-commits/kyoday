@@ -145,7 +145,7 @@ li.done label{text-decoration:line-through;color:#a9bcc9}
       <div style="display:flex;justify-content:space-between;align-items:center">
         <span style="color:#7a93a8;font-size:14px">通知</span>
         <span style="display:flex;gap:10px;align-items:center">
-          <button class="clear" id="notifyTest" type="button" style="color:#5b87a3">テスト表示</button>
+          <span id="notifyState" style="font-size:13px;color:#5b87a3;font-weight:700">オフ</span>
           <label class="tgl"><input type="checkbox" id="notifyToggle"><span class="tgl-track"><span class="tgl-knob"></span></span></label>
         </span>
       </div>
@@ -351,7 +351,7 @@ try{nstate=Object.assign(nstate,JSON.parse(localStorage.getItem(NKEY))||{})}catc
 const nTime=document.getElementById('notifyTime'),nTgl=document.getElementById('notifyToggle'),nMsg=document.getElementById('notifyMsg');
 nTime.value=nstate.time||'08:00';
 function nSave(){localStorage.setItem(NKEY,JSON.stringify(nstate))}
-function nUi(){nTgl.checked=nstate.on;nMsg.textContent=nstate.on?('毎日 '+nstate.time+' ごろに今日のタスクを通知するよ'):''}
+function nUi(){nTgl.checked=nstate.on;document.getElementById('notifyState').textContent=nstate.on?'オン':'オフ';nMsg.textContent=nstate.on?('毎日 '+nstate.time+' ごろに今日のタスクを通知するよ'):''}
 const isNative=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 const LN=isNative?window.Capacitor.Plugins.LocalNotifications:null;
 async function scheduleLocal(){
@@ -437,21 +437,6 @@ async function setNotify(want){
   }catch(e){nMsg.textContent='登録に失敗しちゃった。もう一度試してね';nUi()}
 }
 nTgl.onchange=()=>{setNotify(nTgl.checked)};
-document.getElementById('notifyTest').onclick=async()=>{
-  if(isNative&&LN){
-    try{await LN.schedule({notifications:[{id:9999,title:'今日day',body:'テスト通知だよ。これが見えたら表示は大丈夫',schedule:{at:new Date(Date.now()+3000),allowWhileIdle:true}}]});nMsg.textContent='3秒後にテストを出すよ'}
-    catch(e){nMsg.textContent='テスト表示に失敗しちゃった'}
-    return;
-  }
-  if(!('Notification' in window)){nMsg.textContent='この端末では通知が使えないみたい';return}
-  if(Notification.permission!=='granted'){nMsg.textContent='通知の許可がまだだよ。先にONにしてね';return}
-  try{
-    const reg=await navigator.serviceWorker.ready;
-    await reg.showNotification('今日day',{body:'テスト通知だよ。これが見えたら表示は大丈夫',icon:'/api/icon.js?s=192'});
-    const sub=await reg.pushManager.getSubscription();
-    nMsg.textContent=sub?'テストを出したよ。プッシュの登録もあるよ':'テストを出したよ。でもプッシュの登録が見つからないよ';
-  }catch(e){nMsg.textContent='テスト表示に失敗しちゃった'}
-};
 nTime.onchange=()=>{nstate.time=nTime.value||'08:00';nSave();nUi();queueSync()};
 nUi();
 if(isNative)scheduleLocal();
